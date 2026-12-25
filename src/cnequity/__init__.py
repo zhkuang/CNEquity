@@ -2,7 +2,7 @@
 
 from cnequity import _core_hooks  # noqa: F401 - installs the core's callbacks
 
-__version__ = "0.31.0"
+__version__ = "0.32.0"
 
 #: Realtime quotes at the top level (``cne.quote(...)``), imported on first use
 #: so ``import cnequity`` stays light.
@@ -11,7 +11,14 @@ _REALTIME = (
     "quote_with_receipt",
     "market",
     "market_with_receipt",
+    "sectors",
+    "sectors_with_receipt",
+    "limit_pool",
+    "limit_pool_with_receipt",
+    "movers",
+    "movers_with_receipt",
     "watch",
+    "watch_with_receipt",
     "intraday",
     "intraday_with_receipt",
     "ticks",
@@ -23,12 +30,22 @@ _REALTIME = (
     "futures_market",
     "futures_market_with_receipt",
     "futures_watch",
+    "futures_watch_with_receipt",
+    "futures_intraday",
+    "futures_intraday_with_receipt",
+    "options_quote",
+    "options_quote_with_receipt",
+    "option_chain",
+    "option_chain_with_receipt",
 )
 #: Their asyncio forms (``await cne.aquote(...)``), from :mod:`cnequity.realtime.aio`.
 _REALTIME_ASYNC = (
     "AsyncClient",
     "aquote",
     "amarket",
+    "asectors",
+    "alimit_pool",
+    "amovers",
     "awatch",
     "aintraday",
     "aticks",
@@ -36,6 +53,9 @@ _REALTIME_ASYNC = (
     "afutures_quote",
     "afutures_market",
     "afutures_watch",
+    "afutures_intraday",
+    "aoptions_quote",
+    "aoption_chain",
 )
 
 

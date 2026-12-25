@@ -24,10 +24,10 @@ from cnequity.storage.raw_archive import (
     RawArchiveError,
     RawArchiveEvidence,
     RawPayloadArchive,
-    _raw_archive,
     capture_is_consumed,
     capture_publish,
     captured_records,
+    raw_archive,
 )
 from cnequity.storage.raw_archive import (
     capture_nonce as active_capture_nonce,
@@ -130,7 +130,7 @@ def _validate_raw_archive_evidence(
                 f"{dataset}: normalized rows contain source(s) {sorted(observed_sources)!r}, "
                 f"not the archived source {source!r}"
             )
-    archive = _raw_archive(config, dataset)
+    archive = raw_archive(config, dataset)
     for (metadata_path, payload_sha256), observation_id in zip(
         evidence.record_keys, evidence.observation_ids, strict=True
     ):
@@ -540,12 +540,6 @@ def owed_quarters(config: Config, dataset: str, trade_date: date) -> list[str]:
     from cnequity.quality.planned_coverage import owed_quarters as owed
 
     return owed(config, dataset, trade_date)
-
-
-def quarter_end(label: str) -> date:
-    from cnequity.quality.planned_coverage import quarter_end as end_of
-
-    return end_of(label)
 
 
 def with_empty_quarters(result: dict, dataset: str, owed: list[str], df) -> dict:

@@ -23,6 +23,7 @@ from cnequity.datasets.trading_calendar.source import fetch_trading_calendar
 from cnequity.datasets.trading_status.source import fetch_trading_status
 from cnequity.domain.frames import with_columns_unless_blank
 from cnequity.domain.market_profile import BSE_FIRST_SESSION, served
+from cnequity.domain.market_time import shanghai_today
 from cnequity.domain.schemas import normalize_with_source, with_provenance
 from cnequity.domain.symbols import (
     is_all_a_symbol,
@@ -131,6 +132,7 @@ def step_instruments(config: Config, trade_date: date, run_id: str, context: dic
     # names it cannot date yet. Re-deriving every date daily cost ~100s of
     # Baostock paging (2,000 rows per ~14s page) for answers already held.
     df = _carry_known_list_dates(config, df)
+    df = _fill_beijing_listing_dates(config, df)
     df = _fill_recent_beijing_listing_dates(config, df, trade_date)
     ask_vendors = _undated_need_vendors(config, df, trade_date)
     stage(N_("fund listing dates"), held=df.height)
@@ -225,7 +227,7 @@ def _enrich_fund_list_dates_from_exchange(
 ) -> tuple[pl.DataFrame, list[dict]]:
     from cnequity.datasets.instruments.exchange_funds import fetch_exchange_fund_listings
     from cnequity.datasets.instruments.list_dates import _fill_list_dates
-    from cnequity.storage.raw_archive import RawPayloadArchive
+    from cnequity.storage.raw_archive import raw_archive
 
     missing = instruments.filter((pl.col("asset_type") == "etf") & pl.col("list_date").is_null())
     if missing.is_empty():
@@ -233,13 +235,7 @@ def _enrich_fund_list_dates_from_exchange(
     exchanges = {symbol.rsplit(".", 1)[1] for symbol in missing["symbol"].to_list()}
     try:
         dates, wire = fetch_exchange_fund_listings(config, exchanges=exchanges)
-        archive = RawPayloadArchive(
-            config.meta_root,
-            enabled=True,
-            datasets=["instruments"],
-            compression=config.raw_archive_compression,
-            max_payload_bytes=config.raw_archive_max_payload_bytes,
-        )
+        archive = raw_archive(config, "instruments")
         for url, payload, params, kind in wire:
             archive.archive(
                 "instruments",
@@ -602,6 +598,42 @@ _UNDATED_SYMBOLS = "undated_symbols"
 _UNDATED_RECORD = "instruments_undated"
 
 
+def _undated_beijing(frame: pl.DataFrame) -> pl.DataFrame:
+    return frame.filter(
+        (pl.col("source") == "bse")
+        & (pl.col("asset_type") == "stock")
+        & pl.col("symbol").str.ends_with(".BJ")
+        & pl.col("list_date").is_null()
+        & pl.col("delist_date").is_null()
+    )
+
+
+def _fill_beijing_listing_dates(config: Config, frame: pl.DataFrame) -> pl.DataFrame:
+    """Date the Beijing stocks the lake cannot date yet, all in one request.
+
+    Asked only while one is undated: once on a new lake, then on the days a
+    new listing appears. A failed request leaves them undated for tomorrow.
+    """
+    from cnequity.datasets.instruments.eastmoney_beijing import fetch_beijing_listing_dates
+    from cnequity.datasets.instruments.list_dates import _fill_list_dates
+
+    if (
+        config.tdx_allow_mock
+        or not config.sources.get("eastmoney", True)
+        or "source" not in frame.columns
+        or _undated_beijing(frame).is_empty()
+    ):
+        return frame
+    try:
+        dates = fetch_beijing_listing_dates(config)
+    except Exception as exc:  # noqa: BLE001 — enrichment never fails the directory
+        logger.warning("instruments: Beijing listing dates unavailable: %s", exc)
+        return frame
+    today = shanghai_today()
+    wanted = set(_undated_beijing(frame)["symbol"])
+    return _fill_list_dates(frame, {s: d for s, d in dates.items() if s in wanted and d <= today})
+
+
 def _fill_recent_beijing_listing_dates(
     config: Config, frame: pl.DataFrame, trade_date: date
 ) -> pl.DataFrame:
@@ -618,13 +650,7 @@ def _fill_recent_beijing_listing_dates(
 
     if not config.sources.get("cninfo", False) or "source" not in frame.columns:
         return frame
-    missing = frame.filter(
-        (pl.col("source") == "bse")
-        & (pl.col("asset_type") == "stock")
-        & pl.col("symbol").str.ends_with(".BJ")
-        & pl.col("list_date").is_null()
-        & pl.col("delist_date").is_null()
-    )
+    missing = _undated_beijing(frame)
     if missing.is_empty():
         return frame
     wanted = set(missing["symbol"])
@@ -1591,72 +1617,6 @@ def step_trading_status(config: Config, trade_date: date, run_id: str, context: 
     if findings:
         result["context_updates"] = {"audit_findings": findings}
     return result
-
-
-@register_step(
-    "limit_prices",
-    group="core",
-    depends_on=["instruments"],
-    description="Exchange limit-up / limit-down prices per stock (Tushare)",
-)
-def step_limit_prices(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    """Price bands from Tushare ``stk_limit``; no default schedule runs this.
-
-    Without a token this sends nothing and reports skipped. Codes outside
-    ``instruments`` (B shares) are left out.
-    """
-    from cnequity.datasets.tushare.limit_prices import (
-        LIMIT_PRICES_FLOOR,
-        SOURCE,
-        fetch_limit_prices,
-    )
-    from cnequity.sources.tushare import tushare_enabled
-    from cnequity.steps.common import load_symbols, walk_day_backfill
-
-    if not tushare_enabled(config):
-        return {"rows_written": 0, "status": "skipped", "reason": "tushare not configured"}
-    universe = sorted(set(load_symbols(config)))
-
-    def fetch_day(day: date) -> pl.DataFrame:
-        return fetch_limit_prices(day, config=config).filter(pl.col("symbol").is_in(universe))
-
-    if backfill_of(config).active:
-        return walk_day_backfill(
-            config,
-            trade_date,
-            run_id,
-            "limit_prices",
-            fetch_day,
-            source=SOURCE,
-            floor=LIMIT_PRICES_FLOOR,
-        )
-    df = fetch_day(trade_date)
-    if df.is_empty():
-        raise SourceUnavailableError(f"limit_prices: tushare has no bands for {trade_date}")
-    return write_fetched(config, run_id, "limit_prices", df, source=SOURCE)
-
-
-@register_step(
-    "name_history",
-    group="core",
-    description="Security name history, the ST labels on halted sessions included (Tushare)",
-)
-def step_name_history(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    """Re-read every security's name history from Tushare ``namechange``.
-
-    The suspension derive takes a halted session's ST label from here. Without
-    a token this sends nothing and reports skipped, so the core group never
-    fails for want of an optional source.
-    """
-    from cnequity.datasets.tushare.name_history import SOURCE, fetch_name_history
-    from cnequity.sources.tushare import tushare_enabled
-
-    if not tushare_enabled(config):
-        return {"rows_written": 0, "status": "skipped", "reason": "tushare not configured"}
-    df = fetch_name_history(config)
-    if df.is_empty():
-        raise SourceUnavailableError("name_history: tushare returned no rows")
-    return write_fetched(config, run_id, "name_history", df, source=SOURCE)
 
 
 # How far back an unbounded derive re-examines sessions for interior bar gaps

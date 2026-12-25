@@ -32,8 +32,9 @@ from contextlib import nullcontext
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from cnequity.sources.network import resending
-from equitylake_core.source import Fetcher, Policy, Request, Response
+from cnequity.sources import leased
+from cnequity.sources.archive import kept_archive
+from equitylake_core.source import Fetcher, Policy, Request
 
 logger = logging.getLogger(__name__)
 
@@ -61,8 +62,9 @@ _SSE_BOARD_URL = (
     f"?select={','.join(SSE_SELECT)}&begin=0&end=6000"
 )
 SSE_URL = _SSE_BOARD_URL.format(board="equity")
-# ETFs and LOFs sit on their own board; the equity board carries none of them.
-SSE_FUND_URL = _SSE_BOARD_URL.format(board="fund")
+# Funds sit on their own boards; the equity board carries none of them. ``fwr``
+# is the ``fund`` board (ETFs and LOFs) with the REITs added.
+SSE_FUND_URL = _SSE_BOARD_URL.format(board="fwr")
 _SZSE_URL = (
     "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx"
     "&CATALOGID={catalog}&TABKEY=tab1"
@@ -98,43 +100,21 @@ def _headers_for(url: str) -> Mapping[str, str]:
 
 def policy(config, client_factory: Callable[[], object]) -> Policy:
     """Exchange requests under *config*'s shared lease, sent by *client_factory*'s client."""
-    from equitylake_core.http_policy import record_http_response
-    from equitylake_core.rate_limit import source_request
 
-    def transport(url: str, headers: Mapping[str, str], timeout: float) -> Response:
-        with source_request(config, SOURCE):
-            try:
-                reply = client_factory().get(
-                    url,
-                    headers=dict(_headers_for(url)),
-                    impersonate="chrome",
-                    timeout=_TIMEOUT_SECONDS,
-                )
-            except Exception as exc:  # noqa: BLE001 — no answer: the fetcher asks again
-                raise OSError(f"{type(exc).__name__}: {exc}") from exc
-            record_http_response(config, SOURCE, reply)
-        return Response(int(getattr(reply, "status_code", 200)), bytes(reply.content or b""))
+    def send(url: str, headers: Mapping[str, str], body: bytes | None):
+        chrome = leased.over_chrome(
+            client_factory(), headers=_headers_for, timeout=_TIMEOUT_SECONDS
+        )
+        return chrome(url, headers, body)
 
-    return Policy(
-        SOURCE, attempts=ATTEMPTS, timeout=_TIMEOUT_SECONDS, transport=resending(transport)
+    return leased.policy(
+        config, SOURCE, send, attempts=ATTEMPTS, timeout=_TIMEOUT_SECONDS, lost=Exception
     )
 
 
 def archive_for(config, source: str = SOURCE):
     """The kept board answers of *source*, or ``None`` without a lake (tests, a bare probe)."""
-    if config is None or not hasattr(config, "meta_root"):
-        return None
-    from cnequity.sources.archive import PayloadArchive
-    from cnequity.storage.raw_archive import RawPayloadArchive
-
-    kept = RawPayloadArchive(
-        config.meta_root,
-        enabled=True,
-        datasets=[ARCHIVE],
-        compression=getattr(config, "raw_archive_compression", "gzip"),
-        max_payload_bytes=getattr(config, "raw_archive_max_payload_bytes", None),
-    )
-    return PayloadArchive(kept, ARCHIVE, source=source)
+    return kept_archive(config, ARCHIVE, source=source, when="always")
 
 
 def board(config, client_factory, request: Request, read: Callable[[bytes], object], label: str):
@@ -209,7 +189,7 @@ def sse_snapshot(
 
 
 def sse_fund_snapshot(trade_date: date, *, config, client_factory) -> dict:
-    """The Shanghai ETF/LOF board, under the same session checks as the equity one."""
+    """The Shanghai ETF, LOF and REIT board, under the same session checks as the equity one."""
     return sse_snapshot(
         trade_date,
         config=config,

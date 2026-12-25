@@ -393,7 +393,7 @@ def test_backfill_valuation_locked_writes_chunks(cfg, monkeypatch):
     )
     monkeypatch.setattr(fund, "_valuation_history_end", lambda config, trade_date: date(2024, 6, 1))
 
-    def fake_history(batch, start, end, config=None):
+    def fake_history(batch, start, end, **kwargs):
         df = pl.DataFrame(
             {
                 "symbol": batch,
@@ -422,7 +422,7 @@ def test_backfill_valuation_locked_writes_chunks(cfg, monkeypatch):
 
 
 def test_backfill_valuation_locked_honors_requested_window(cfg, monkeypatch):
-    set_backfill(cfg, start=date(2024, 5, 1), end=date(2024, 6, 1))
+    set_backfill(cfg, start=date(2024, 4, 1), end=date(2024, 6, 1))
     monkeypatch.setattr(
         "cnequity.storage.repairs.valuation_orphans.purge_valuation_orphan_symbols",
         lambda config: {"purged": 0},
@@ -439,7 +439,7 @@ def test_backfill_valuation_locked_honors_requested_window(cfg, monkeypatch):
     )
     calls = []
 
-    def fake_history(batch, start, end, config=None):
+    def fake_history(batch, start, end, **kwargs):
         calls.append((start, end))
         return (
             pl.DataFrame(
@@ -463,9 +463,9 @@ def test_backfill_valuation_locked_honors_requested_window(cfg, monkeypatch):
 
     result = fund._backfill_valuation_metrics_locked(cfg, date(2024, 6, 28), "run-window")
 
-    assert result["history_start"] == "2024-05-01"
+    assert result["history_start"] == "2024-04-01"
     assert result["history_end"] == "2024-06-01"
-    assert calls == [(date(2024, 5, 1), date(2024, 6, 1))]
+    assert calls == [(date(2024, 4, 1), date(2024, 6, 1))]
 
 
 @pytest.mark.parametrize(
@@ -489,7 +489,7 @@ def test_backfill_valuation_locked_rejects_out_of_scope_rows(cfg, monkeypatch, u
     )
     monkeypatch.setattr(fund, "_valuation_history_end", lambda config, trade_date: date(2024, 6, 1))
 
-    def fake_history(batch, start, end, config=None):
+    def fake_history(batch, start, end, **kwargs):
         row = {
             "symbol": "600519.SH",
             "trade_date": date(2024, 1, 2),
@@ -541,7 +541,7 @@ def test_backfill_valuation_locked_aborts_on_runtime_error(cfg, monkeypatch):
 def test_shareholder_backfill_surfaces_empty_windows(cfg, monkeypatch):
     set_backfill(cfg, active=True, start=date(2024, 1, 1), end=date(2024, 12, 31))
     monkeypatch.setattr(
-        "cnequity.datasets.share_structure.source.fetch_share_structure",
+        "cnequity.steps.fundamentals.fetch_share_structure",
         lambda *args, **kwargs: pl.DataFrame(),
     )
 
@@ -555,7 +555,7 @@ def test_shareholder_backfill_surfaces_empty_windows(cfg, monkeypatch):
 def test_shareholder_backfill_rows_are_marked_reconstructed(cfg, monkeypatch):
     set_backfill(cfg, active=True, start=date(2024, 1, 1), end=date(2024, 12, 31))
     monkeypatch.setattr(
-        "cnequity.datasets.share_structure.source.fetch_share_structure",
+        "cnequity.steps.fundamentals.fetch_share_structure",
         lambda *args, **kwargs: pl.DataFrame({"symbol": ["600519.SH"]}),
     )
     seen: list[str] = []
@@ -586,7 +586,7 @@ def test_share_structure_later_window_failure_keeps_earlier_valid_year(cfg, monk
         frame.write_parquet(path)
         return {"rows_read": frame.height, "rows_written": frame.height}
 
-    monkeypatch.setattr("cnequity.datasets.share_structure.source.fetch_share_structure", fetch)
+    monkeypatch.setattr("cnequity.steps.fundamentals.fetch_share_structure", fetch)
     monkeypatch.setattr(fund, "write_fetched", write)
     result = fund.step_share_structure(cfg, date(2024, 12, 31), "run-years", {})
     assert result["status"] == "degraded"
@@ -896,7 +896,7 @@ def test_share_structure_symbol_refresh_is_one_window_scoped_to_the_names(cfg, m
         calls.append((start, end, kwargs.get("symbols")))
         return pl.DataFrame()
 
-    monkeypatch.setattr("cnequity.datasets.share_structure.source.fetch_share_structure", fetch)
+    monkeypatch.setattr("cnequity.steps.fundamentals.fetch_share_structure", fetch)
     fund.step_share_structure(cfg, date(2026, 9, 29), "run-symbols", {})
     assert calls == [(date(1990, 1, 1), date(2026, 9, 29), ["603014.SH"])]
 

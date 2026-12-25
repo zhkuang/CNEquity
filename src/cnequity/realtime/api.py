@@ -13,11 +13,22 @@
     cne.ticks("600519", last=50)                         # the latest 50 trades
     cne.bars("600519", start="2026-01-01", adjust="qfq", include_now=True)  # lake + today
     cne.bars("600519", start="2026-12-14", freq="5m", include_now=True)     # minute bars too
+    cne.sectors(top=10)                                  # Shenwan industries, best first
+    cne.sectors(kind="concept", sort="est_main_net_inflow", top=10)
+    cne.limit_pool()                                     # limit-up stocks, with their streaks
+    cne.movers(top=20)                                   # fastest risers of the last five minutes
+    for frame in cne.watch("600519", via="stream"):      # as the vendor pushes them
+        ...
     cne.futures_quote(["rb2705", "IF2701", "SA705"])    # futures, any spelling
     cne.futures_market(board="shf", sort="volume", top=10)
+    cne.futures_intraday("rb2705", every=5)             # a contract's minute line, night first
+    cne.options_quote(["io2701C3900", "10012880"])      # options: commodity, index and ETF
+    cne.option_chain("510300", expiry="2701")           # every strike, with IV and Greeks
+    cne.option_chain("cu2702")
 
 Quotes come in the columns of :func:`equitylake_core.realtime.quote_schema`,
-plus ``name_flag`` (the vendor's XD / XR / DR / N / C prefix); minute lines
+plus ``name_flag`` (the vendor's XD / XR / DR / N / C prefix) and ``speed``
+(percent over about the last five minutes, from Tencent only); minute lines
 and trades in those of ``intraday_schema`` and ``tick_schema``. Futures
 quotes add ``open_interest``, ``settle``, ``pre_settle``, ``product`` and
 ``exchange`` (:mod:`cnequity.realtime.futures`). The ``*_with_receipt`` forms return
@@ -34,39 +45,66 @@ from __future__ import annotations
 
 import atexit
 import threading
+import time
 from collections.abc import Callable, Iterator, Sequence
-from datetime import datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 import polars as pl
 
-from cnequity.realtime.futures import FuturesMarket, SinaFuturesSource, listed_contracts
+from cnequity.realtime import futures_minutes, price_moves
+from cnequity.realtime import price_limit_pool as pools
+from cnequity.realtime import sector_ranking as boards
+from cnequity.realtime.chains import OptionChains
+from cnequity.realtime.futures import (
+    FuturesMarket,
+    SinaFuturesSource,
+    listed_contracts,
+    product_session,
+    stretches,
+    under,
+)
 from cnequity.realtime.market import AShareMarket, live_bond_listing, live_listing
 from cnequity.realtime.minutes import check_every, merge_minutes
 from cnequity.realtime.search import Search
 from cnequity.realtime.sources import ORDER, QuoteSources
-from equitylake_core.realtime import Limits, RealtimeClient, RealtimeResult
+from equitylake_core.realtime import Limits, RealtimeClient, RealtimeLimitError, RealtimeResult
 from equitylake_core.source import Fetcher
 
 __all__ = [
     "Client",
     "bars",
     "load_bars",
+    "futures_intraday",
+    "futures_intraday_with_receipt",
     "futures_market",
     "futures_market_with_receipt",
     "futures_quote",
     "futures_quote_with_receipt",
     "futures_watch",
+    "futures_watch_with_receipt",
     "intraday",
     "intraday_with_receipt",
+    "limit_pool",
+    "limit_pool_with_receipt",
     "market",
     "market_with_receipt",
+    "movers",
+    "movers_with_receipt",
+    "option_chain",
+    "option_chain_with_receipt",
+    "options_quote",
+    "options_quote_with_receipt",
     "quote",
     "quote_with_receipt",
+    "sectors",
+    "sectors_with_receipt",
     "ticks",
     "ticks_with_receipt",
     "watch",
+    "watch_with_receipt",
 ]
 
 Symbols = str | Sequence[str]
@@ -85,6 +123,11 @@ def check_output(output: str) -> str:
 def as_output(frame: pl.DataFrame, output: str):
     """*frame* as *output* asks: itself, or a ``pandas.DataFrame`` (timestamps keep their zone)."""
     return frame.to_pandas() if check_output(output) == "pandas" else frame
+
+
+def _check_top(top: int | None) -> None:
+    if top is not None and top < 1:
+        raise RealtimeLimitError(f"top must be at least 1, got {top}")
 
 
 def _config(config):
@@ -125,6 +168,7 @@ class Client:
         self._sources = QuoteSources(self.config, names=tuple(sources))
         self._futures: RealtimeClient | None = None
         self._futures_lock = threading.Lock()
+        self._options: OptionChains | None = None
         from cnequity.sources import tencent
 
         search = Search(Fetcher({tencent.SOURCE: tencent.policy(self.config)}))
@@ -135,8 +179,17 @@ class Client:
             bond_listing=lambda: live_bond_listing(self.config),
         )
         self._client = RealtimeClient(
-            self._market, self._sources.sources, self._sources.fetcher, limits=limits
+            self._market,
+            self._sources.sources,
+            self._sources.fetcher,
+            limits=limits,
+            stream=self._sources.stream,
         )
+        self._sector_fetcher = Fetcher({tencent.SOURCE: self._sources.tencent_policy})
+        #: Kind of board -> (monotonic time fetched, every board of it).
+        self._sectors: dict[str, tuple[float, RealtimeResult]] = {}
+        self._streaks = pools.Streaks(self.config)
+        self._snapshots = price_moves.Snapshots()
 
     def quote(self, symbols: Symbols, *, depth: bool = False, source: str = "auto") -> Frame:
         """The current quote of each symbol, in the order asked."""
@@ -193,6 +246,126 @@ class Client:
             depth=depth,
             source=source,
         )
+
+    def sectors(
+        self,
+        kind: str = "industry",
+        *,
+        sort: str = "pct_change",
+        descending: bool = True,
+        top: int | None = None,
+        where: pl.Expr | None = None,
+    ) -> Frame:
+        """Sectors ranked now: *kind* ``industry`` (Shenwan level 1), ``industry_l2``,
+        ``concept`` (styles included) or ``region`` (see :mod:`cnequity.realtime.sector_ranking`)."""
+        result = self.sectors_with_receipt(
+            kind, sort=sort, descending=descending, top=top, where=where
+        )
+        return as_output(result.frame, self.output)
+
+    def sectors_with_receipt(
+        self,
+        kind: str = "industry",
+        *,
+        sort: str = "pct_change",
+        descending: bool = True,
+        top: int | None = None,
+        where: pl.Expr | None = None,
+    ) -> RealtimeResult:
+        boards.check_kind(kind)
+        _check_top(top)
+        if sort not in boards.SCHEMA:
+            raise ValueError(f"cannot sort by {sort!r}: no such column")
+        limits = self._limits or Limits()
+        kept = self._sectors.get(kind)
+        age = 0.0 if kept is None else time.monotonic() - kept[0]
+        if kept is None or age >= limits.market_every:
+            now = datetime.now(UTC)
+            result, age = (
+                boards.fetch(
+                    self._sector_fetcher,
+                    kind,
+                    self._market.session(now),
+                    lambda: datetime.now(UTC),
+                ),
+                0.0,
+            )
+            self._sectors[kind] = (time.monotonic(), result)
+        else:
+            result = kept[1]
+        frame = result.frame if where is None else result.frame.filter(where)
+        frame = frame.sort(sort, descending=descending, nulls_last=True)
+        return RealtimeResult(
+            frame if top is None else frame.head(top), replace(result.receipt, age=round(age, 3))
+        )
+
+    def limit_pool(
+        self, state: str = "up", *, board: str | None = None, top: int | None = None
+    ) -> Frame:
+        """The stocks at their price limits: *state* ``up``, ``broken`` (was at the upper
+        limit today, is not now), ``down`` or ``all`` (see :mod:`cnequity.realtime.price_limit_pool`)."""
+        return as_output(
+            self.limit_pool_with_receipt(state, board=board, top=top).frame, self.output
+        )
+
+    def limit_pool_with_receipt(
+        self, state: str = "up", *, board: str | None = None, top: int | None = None
+    ) -> RealtimeResult:
+        state, board = pools.check(state, board)
+        _check_top(top)
+        found = pools.pool(self._client.market(board=board, depth=True), state, self._streaks)
+        return found if top is None else RealtimeResult(found.frame.head(top), found.receipt)
+
+    def movers(
+        self,
+        window: float = price_moves.VENDOR_WINDOW,
+        *,
+        board: str | None = None,
+        sort: str = "speed",
+        descending: bool = True,
+        top: int | None = None,
+        where: pl.Expr | None = None,
+        wait: bool = False,
+    ) -> Frame:
+        """What moved most over the last *window* seconds (30 to 900), across *board*.
+
+        The default 300 answers at once. Another window compares with a
+        snapshot kept from an earlier call and raises until one is old enough;
+        ``wait=True`` waits for it (see :mod:`cnequity.realtime.price_moves`).
+        """
+        result = self.movers_with_receipt(
+            window,
+            board=board,
+            sort=sort,
+            descending=descending,
+            top=top,
+            where=where,
+            wait=wait,
+        )
+        return as_output(result.frame, self.output)
+
+    def movers_with_receipt(
+        self,
+        window: float = price_moves.VENDOR_WINDOW,
+        *,
+        board: str | None = None,
+        sort: str = "speed",
+        descending: bool = True,
+        top: int | None = None,
+        where: pl.Expr | None = None,
+        wait: bool = False,
+    ) -> RealtimeResult:
+        price_moves.check(window, sort)
+        _check_top(top)
+        key = board or "all"
+
+        def ask() -> RealtimeResult:
+            return price_moves.moves(self._client.market(board=key), window, key, self._snapshots)
+
+        found = price_moves.waited(ask, time.sleep, wait=wait)
+        frame = found.frame if where is None else found.frame.filter(where)
+        frame = frame.sort(sort, descending=descending, nulls_last=True)
+        return RealtimeResult(frame if top is None else frame.head(top), found.receipt)
 
     def intraday(self, symbol: str, *, every: int = 1, source: str = "auto") -> Frame:
         """The session's minute line, in bars of *every* minutes (1, 5, 15, 30 or 60),
@@ -257,18 +430,54 @@ class Client:
         rounds: int | None = None,
         depth: bool = False,
         source: str = "auto",
+        via: str = "poll",
         on_change: Callable[[Frame], object] | None = None,
     ) -> Iterator[Frame] | None:
         """Quotes every *interval* seconds (3 at least): all rows first, then the ones that moved.
 
-        Ends at *until*, after *rounds*, or when the session closes. With
-        *on_change*, calls it with each frame and returns when the watch ends;
-        without, returns an iterator of frames.
+        ``via="stream"`` takes them as Sina pushes them, *interval* seconds
+        apart at least (0.5 by default), and asks instead while the push is
+        down or behind. Ends at *until*, after *rounds*, or when the session
+        closes. With *on_change*, calls it with each frame and returns when
+        the watch ends; without, returns an iterator of frames.
         """
-        rounds_of = self._client.watch(
-            symbols, interval=interval, until=until, rounds=rounds, depth=depth, source=source
+        rounds_of = self.watch_with_receipt(
+            symbols,
+            interval=interval,
+            until=until,
+            rounds=rounds,
+            depth=depth,
+            source=source,
+            via=via,
         )
-        frames = (as_output(result.frame, self.output) for result in rounds_of)
+        return self._frames(rounds_of, on_change)
+
+    def watch_with_receipt(
+        self,
+        symbols: Symbols,
+        *,
+        interval: float | None = None,
+        until: datetime | None = None,
+        rounds: int | None = None,
+        depth: bool = False,
+        source: str = "auto",
+        via: str = "poll",
+    ) -> Iterator[RealtimeResult]:
+        """:meth:`watch`, each frame with its receipt: ``receipt.via`` says how it came."""
+        return self._client.watch(
+            symbols,
+            interval=interval,
+            until=until,
+            rounds=rounds,
+            depth=depth,
+            source=source,
+            via=via,
+        )
+
+    def _frames(
+        self, results: Iterator[RealtimeResult], on_change: Callable[[Frame], object] | None
+    ) -> Iterator[Frame] | None:
+        frames = (as_output(result.frame, self.output) for result in results)
         if on_change is None:
             return frames
         for frame in frames:
@@ -287,7 +496,11 @@ class Client:
                     stale_after=limits.stale_after,
                 )
                 self._futures = RealtimeClient(
-                    market, [SinaFuturesSource()], fetcher, limits=limits
+                    market,
+                    [SinaFuturesSource()],
+                    fetcher,
+                    limits=limits,
+                    stream=self._sources.futures_stream,
                 )
             return self._futures
 
@@ -339,18 +552,81 @@ class Client:
         until: datetime | None = None,
         rounds: int | None = None,
         depth: bool = False,
+        via: str = "poll",
         on_change: Callable[[Frame], object] | None = None,
     ) -> Iterator[Frame] | None:
-        """Futures quotes every *interval* seconds, as :meth:`watch` does for stocks."""
-        rounds_of = self._futures_client().watch(
-            symbols, interval=interval, until=until, rounds=rounds, depth=depth
+        """Futures quotes every *interval* seconds, or as pushed, as :meth:`watch` does for stocks."""
+        rounds_of = self.futures_watch_with_receipt(
+            symbols, interval=interval, until=until, rounds=rounds, depth=depth, via=via
         )
-        frames = (as_output(result.frame, self.output) for result in rounds_of)
-        if on_change is None:
-            return frames
-        for frame in frames:
-            on_change(frame)
-        return None
+        return self._frames(rounds_of, on_change)
+
+    def futures_watch_with_receipt(
+        self,
+        symbols: Symbols,
+        *,
+        interval: float | None = None,
+        until: datetime | None = None,
+        rounds: int | None = None,
+        depth: bool = False,
+        via: str = "poll",
+    ) -> Iterator[RealtimeResult]:
+        return self._futures_client().watch(
+            symbols, interval=interval, until=until, rounds=rounds, depth=depth, via=via
+        )
+
+    def futures_intraday(self, symbol: str, *, every: int = 1) -> Frame:
+        """A futures contract's minute line for the trading day, its night session first, in
+        bars of *every* minutes (see :mod:`cnequity.realtime.futures_minutes`)."""
+        return as_output(self.futures_intraday_with_receipt(symbol, every=every).frame, self.output)
+
+    def futures_intraday_with_receipt(self, symbol: str, *, every: int = 1) -> RealtimeResult:
+        check_every(every)
+        result = self._futures_client().intraday(symbol)
+        if not result.frame.height:
+            return result
+        product, day = result.frame.select("product", "session_date").row(0)
+        return RealtimeResult(
+            futures_minutes.merge(result.frame, every, stretches(product, day)),
+            under(result.receipt, product_session(product, result.receipt.asked_at)),
+        )
+
+    # --- options --------------------------------------------------------
+
+    def _option_chains(self) -> OptionChains:
+        with self._futures_lock:
+            if self._options is None:
+                self._options = OptionChains(
+                    Fetcher({SinaFuturesSource.name: self._sources.sina_policy}),
+                    self.config,
+                    futures=self._futures_client,
+                    stocks=self._client,
+                    limits=self._limits,
+                )
+            return self._options
+
+    def options_quote(self, symbols: Symbols, *, depth: bool = False) -> Frame:
+        """The current quote of each option (``io2701C3900``, ``m2705-C-3000``, ``10012880``)."""
+        return as_output(self.options_quote_with_receipt(symbols, depth=depth).frame, self.output)
+
+    def options_quote_with_receipt(
+        self, symbols: Symbols, *, depth: bool = False
+    ) -> RealtimeResult:
+        return self._option_chains().quote(symbols, depth=depth)
+
+    def option_chain(self, underlying: str, expiry: str | date | None = None) -> Frame:
+        """Every strike on *underlying* now, with implied volatility and Greeks.
+
+        *underlying* is a futures contract (``cu2702``), an index (``000300``, ``IO``)
+        or an ETF (``510300``); *expiry* picks an index's or an ETF's month
+        (``2701``; ``all``), the nearest by default. See :mod:`cnequity.realtime.chains`.
+        """
+        return as_output(self.option_chain_with_receipt(underlying, expiry).frame, self.output)
+
+    def option_chain_with_receipt(
+        self, underlying: str, expiry: str | date | None = None
+    ) -> RealtimeResult:
+        return self._option_chains().chain(underlying, expiry)
 
     def close(self) -> None:
         self._sources.close()
@@ -457,6 +733,54 @@ def market_with_receipt(
     )
 
 
+def sectors(
+    kind: str = "industry",
+    *,
+    sort: str = "pct_change",
+    descending: bool = True,
+    top: int | None = None,
+    where: pl.Expr | None = None,
+    output: str = "polars",
+    config=None,
+) -> Frame:
+    """Sectors ranked now (see :meth:`Client.sectors`)."""
+    return _shared_client(config, output).sectors(
+        kind, sort=sort, descending=descending, top=top, where=where
+    )
+
+
+def sectors_with_receipt(
+    kind: str = "industry",
+    *,
+    sort: str = "pct_change",
+    descending: bool = True,
+    top: int | None = None,
+    where: pl.Expr | None = None,
+    config=None,
+) -> RealtimeResult:
+    return _shared_client(config).sectors_with_receipt(
+        kind, sort=sort, descending=descending, top=top, where=where
+    )
+
+
+def limit_pool(
+    state: str = "up",
+    *,
+    board: str | None = None,
+    top: int | None = None,
+    output: str = "polars",
+    config=None,
+) -> Frame:
+    """The stocks at their price limits (see :meth:`Client.limit_pool`)."""
+    return _shared_client(config, output).limit_pool(state, board=board, top=top)
+
+
+def limit_pool_with_receipt(
+    state: str = "up", *, board: str | None = None, top: int | None = None, config=None
+) -> RealtimeResult:
+    return _shared_client(config).limit_pool_with_receipt(state, board=board, top=top)
+
+
 def bars(
     symbols: Symbols,
     *,
@@ -517,11 +841,12 @@ def watch(
     rounds: int | None = None,
     depth: bool = False,
     source: str = "auto",
+    via: str = "poll",
     on_change: Callable[[Frame], object] | None = None,
     output: str = "polars",
     config=None,
 ) -> Iterator[Frame] | None:
-    """Quotes every *interval* seconds; see :meth:`Client.watch`."""
+    """Quotes every *interval* seconds, or as pushed (``via="stream"``); see :meth:`Client.watch`."""
     return _shared_client(config, output).watch(
         symbols,
         interval=interval,
@@ -529,8 +854,39 @@ def watch(
         rounds=rounds,
         depth=depth,
         source=source,
+        via=via,
         on_change=on_change,
     )
+
+
+def watch_with_receipt(symbols: Symbols, *, config=None, **options) -> Iterator[RealtimeResult]:
+    """:func:`watch`, each frame with its receipt; *options* as :meth:`Client.watch_with_receipt`."""
+    return _shared_client(config).watch_with_receipt(symbols, **options)
+
+
+def movers(
+    window: float = price_moves.VENDOR_WINDOW,
+    *,
+    board: str | None = None,
+    sort: str = "speed",
+    descending: bool = True,
+    top: int | None = None,
+    where: pl.Expr | None = None,
+    wait: bool = False,
+    output: str = "polars",
+    config=None,
+) -> Frame:
+    """What moved most over the last *window* seconds (see :meth:`Client.movers`)."""
+    return _shared_client(config, output).movers(
+        window, board=board, sort=sort, descending=descending, top=top, where=where, wait=wait
+    )
+
+
+def movers_with_receipt(
+    window: float = price_moves.VENDOR_WINDOW, *, config=None, **options
+) -> RealtimeResult:
+    """:func:`movers` with its receipt; *options* as :meth:`Client.movers_with_receipt`."""
+    return _shared_client(config).movers_with_receipt(window, **options)
 
 
 def futures_quote(
@@ -585,11 +941,60 @@ def futures_watch(
     until: datetime | None = None,
     rounds: int | None = None,
     depth: bool = False,
+    via: str = "poll",
     on_change: Callable[[Frame], object] | None = None,
     output: str = "polars",
     config=None,
 ) -> Iterator[Frame] | None:
     """Futures quotes every *interval* seconds (see :meth:`Client.futures_watch`)."""
     return _shared_client(config, output).futures_watch(
-        symbols, interval=interval, until=until, rounds=rounds, depth=depth, on_change=on_change
+        symbols,
+        interval=interval,
+        until=until,
+        rounds=rounds,
+        depth=depth,
+        via=via,
+        on_change=on_change,
     )
+
+
+def futures_watch_with_receipt(
+    symbols: Symbols, *, config=None, **options
+) -> Iterator[RealtimeResult]:
+    """:func:`futures_watch`, each frame with its receipt."""
+    return _shared_client(config).futures_watch_with_receipt(symbols, **options)
+
+
+def futures_intraday(symbol: str, *, every: int = 1, output: str = "polars", config=None) -> Frame:
+    """A futures contract's minute line (see :meth:`Client.futures_intraday`)."""
+    return _shared_client(config, output).futures_intraday(symbol, every=every)
+
+
+def futures_intraday_with_receipt(symbol: str, *, every: int = 1, config=None) -> RealtimeResult:
+    return _shared_client(config).futures_intraday_with_receipt(symbol, every=every)
+
+
+def options_quote(
+    symbols: Symbols, *, depth: bool = False, output: str = "polars", config=None
+) -> Frame:
+    """The current quote of each option (see :meth:`Client.options_quote`)."""
+    return _shared_client(config, output).options_quote(symbols, depth=depth)
+
+
+def options_quote_with_receipt(
+    symbols: Symbols, *, depth: bool = False, config=None
+) -> RealtimeResult:
+    return _shared_client(config).options_quote_with_receipt(symbols, depth=depth)
+
+
+def option_chain(
+    underlying: str, expiry: str | date | None = None, *, output: str = "polars", config=None
+) -> Frame:
+    """Every strike on *underlying* now, with its Greeks (see :meth:`Client.option_chain`)."""
+    return _shared_client(config, output).option_chain(underlying, expiry)
+
+
+def option_chain_with_receipt(
+    underlying: str, expiry: str | date | None = None, *, config=None
+) -> RealtimeResult:
+    return _shared_client(config).option_chain_with_receipt(underlying, expiry)

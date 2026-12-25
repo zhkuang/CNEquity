@@ -37,6 +37,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 
@@ -451,23 +452,6 @@ class Checkout:
         target.mkdir(parents=True)
         emit_partition(rows, self.dataset, affected=[], existing=[], read_dir=None, out_dir=target)
 
-    def replace_with(self, label: str, files: list[Path]) -> None:
-        """Make *files* (a partition's files from elsewhere) the whole of *label*; none removes it."""
-        target = self._target(label)
-        self._touch(label)
-        self._linked.pop(label, None)
-        if target.exists():
-            shutil.rmtree(target)
-        self._checked[label] = {}
-        self._removed.discard(label)
-        if not files:
-            self._removed.add(label)
-            return
-        target.mkdir(parents=True)
-        for path in files:
-            # A copy: the source is a tree its writer may still change.
-            shutil.copy2(path, target / Path(path).name)
-
     def remove(self, label: str) -> None:
         """Delete the partition *label* from the dataset."""
         target = self.partition(label)
@@ -628,6 +612,18 @@ class DatasetPublish:
     identity: dict | None = None
 
 
+#: Lakes this process published into that :func:`take_published` has not handed out yet.
+_PUBLISHED: dict[Path, Any] = {}
+
+
+def take_published() -> list[Any]:
+    """The config of every lake published into since the last call."""
+    taken = []
+    while _PUBLISHED:
+        taken.append(_PUBLISHED.popitem()[1])
+    return taken
+
+
 class LakeWrite:
     """One run's write to the lake: checkouts now, one catalog commit at :meth:`publish`."""
 
@@ -665,21 +661,6 @@ class LakeWrite:
         self._scope = _SCOPE.get()
         #: Revisions of datasets the write read but does not publish, checked at commit.
         self._expected: dict[str, str | None] = {}
-
-    @classmethod
-    def for_store(cls, store: RevisionStore, run_id: str) -> LakeWrite:
-        """A write for a caller that has a revision store but no config."""
-        from types import SimpleNamespace
-
-        data_root = Path(store.meta_root).parent
-        roots = SimpleNamespace(
-            data_root=data_root,
-            meta_root=store.meta_root,
-            curated_root=store.curated_root,
-            derived_root=store.derived_root,
-            staging_root=data_root / "staging",
-        )
-        return cls(roots, run_id)
 
     def __enter__(self) -> LakeWrite:
         return self
@@ -775,7 +756,10 @@ class LakeWrite:
         self._drop_rehearsed()
         with lake_mutation_lock(lake_dir(self.config.meta_root), blocking=True):
             with _core_lake(self.config).write(self.run_id) as write:
-                return self._commit(write, changes, datasets, message, record=record)
+                published = self._commit(write, changes, datasets, message, record=record)
+        if published:
+            _PUBLISHED[Path(self.config.data_root)] = self.config
+        return published
 
     def rehearse(
         self, config, datasets: dict[str, DatasetPublish], *, message: str | None = None
@@ -828,7 +812,8 @@ class LakeWrite:
                 write.expect(dataset, self._scope.revisions.get(dataset))
         for name, check in self._checks:
             write.check(name, check)
-        records = self.store._catalog_records()
+        needs_carried = any(DATASETS[dataset].carried_receipt_metadata for dataset in changes)
+        records = self.store._catalog_records() if needs_carried else None
         for dataset in changes:
             checkout = self._checkouts[dataset]
             publish = datasets[dataset]
@@ -1012,14 +997,6 @@ def export_tree(data_root: Path, dataset: str, destination: Path) -> None:
         )
         for label in checkout.labels():
             checkout.partition(label)
-
-
-def declared_columns(dataset: str) -> dict[str, str]:
-    """*dataset*'s declared columns, name to SQL type; empty for one the registry lacks."""
-    from cnequity.domain.core_registry import core_registry
-
-    registry = core_registry()
-    return dict(registry[dataset].columns) if dataset in registry else {}
 
 
 def _declared_type(dataset: str, column: str) -> str:

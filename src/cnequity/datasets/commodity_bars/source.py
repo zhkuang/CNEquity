@@ -32,17 +32,16 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import re
 from datetime import date, datetime, time
-from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
 import polars as pl
 
-from cnequity.domain.numeric import finite_int64
+from cnequity.domain.numeric import finite_float, finite_int64
 from cnequity.sources import sina
+from cnequity.sources.archive import kept_archive
 from equitylake_core.source import Fetcher, FetchError, Request, gather
 
 logger = logging.getLogger(__name__)
@@ -133,16 +132,6 @@ def request_for(lane: str, sina_symbol: str) -> Request:
     )
 
 
-def _f(x: Any) -> float | None:
-    if x is None or x == "":
-        return None
-    try:
-        parsed = float(x)
-    except (TypeError, ValueError):
-        return None
-    return parsed if math.isfinite(parsed) else None
-
-
 def _payload(request: Request, body: bytes, lane: str) -> list:
     if lane == "domestic":
         match = _ARRAY.search(body or b"")
@@ -216,7 +205,7 @@ class CommodityBars:
                     symbol,
                 )
                 continue
-            open_, high, low, close, vol = (_f(item.get(field)) for field in prices)
+            open_, high, low, close, vol = (finite_float(item.get(field)) for field in prices)
             if (
                 close is None
                 or open_ is None
@@ -233,7 +222,7 @@ class CommodityBars:
             except ValueError:
                 logger.warning("%s commodity_bars: malformed volume for %s: %r", lane, symbol, item)
                 continue
-            oi = _f(item.get(position))
+            oi = finite_float(item.get(position))
             rows.append(
                 {
                     "symbol": symbol,
@@ -257,27 +246,6 @@ class CommodityBars:
                 }
             )
         return pl.DataFrame(rows, schema=_ROW_SCHEMA)
-
-
-def archive_for(config):
-    """Where answers are kept and reused from: the raw archive, without a run capture.
-
-    Always kept, whatever ``[raw_archive]`` says: reuse is what keeps a run to
-    one download per contract. About 1 MB gzipped per run (sixteen histories).
-    """
-    if config is None or not hasattr(config, "meta_root"):
-        return None
-    from cnequity.sources.archive import PayloadArchive
-    from cnequity.storage.raw_archive import RawPayloadArchive
-
-    kept = RawPayloadArchive(
-        config.meta_root,
-        enabled=True,
-        datasets=[DATASET],
-        compression=getattr(config, "raw_archive_compression", "gzip"),
-        max_payload_bytes=getattr(config, "raw_archive_max_payload_bytes", None),
-    )
-    return PayloadArchive(kept, DATASET, source=sina.SOURCE)
 
 
 def _finish(rows: pl.DataFrame) -> pl.DataFrame:
@@ -304,7 +272,10 @@ def fetch_bars(
     if start > end or not any(contracts.values()):
         return pl.DataFrame()
     source = CommodityBars(start, end, contracts, now=now)
-    fetcher = Fetcher({sina.SOURCE: sina.policy(config, client)}, archive=archive_for(config))
+    fetcher = Fetcher(
+        {sina.SOURCE: sina.policy(config, client)},
+        archive=kept_archive(config, DATASET, source=sina.SOURCE, when="always"),
+    )
     got = gather(fetcher, source, pl.DataFrame())
     for failure in got.failed:
         symbol = source.symbol_of(failure.request)

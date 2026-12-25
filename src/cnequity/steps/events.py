@@ -6,13 +6,12 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
 
 import polars as pl
 
 from cnequity.config import Config
+from cnequity.datasets import eastmoney_reports
 from cnequity.datasets.announcement_index.source import archive_for as announcement_archive
 from cnequity.datasets.announcement_index.source import fetch_days as fetch_announcement_days
 from cnequity.datasets.corporate_actions.baostock import fetch_corporate_actions_baostock
@@ -22,17 +21,12 @@ from cnequity.datasets.corporate_actions.source import (
     fetch_corporate_actions,
 )
 from cnequity.datasets.corporate_actions.ths import fetch_corporate_actions_ths
-from cnequity.datasets.earnings_disclosure_schedule.source import (
-    _backfill_report_dates,
-    fetch_earnings_disclosure_schedule,
-)
 from cnequity.domain.datasets import get_dataset
 from cnequity.domain.schemas import with_provenance
 from cnequity.domain.symbols import filter_ingest_universe
 from cnequity.orchestrator.manifest import Manifest
 from cnequity.orchestrator.outcomes import SourcePayloadError, SourceUnavailableError
 from cnequity.orchestrator.registry import register_step
-from cnequity.orchestrator.source_gaps import record_source_gap
 from cnequity.progress import sweep_progress
 from cnequity.quality.ex_events import (
     EX_EVENT_LOOKBACK_SESSIONS,
@@ -44,28 +38,26 @@ from cnequity.quality.failover import (
     snapshot_corporate_actions_tdx_backup,
 )
 from cnequity.query.parquet_scan import has_dataset, scan_dataset
-from cnequity.read_trace import carry
 from cnequity.run_scope import backfill_of, run_flags_of, set_backfill
+from cnequity.sources import tdx
 from cnequity.steps.common import (
     fetch_incremental_daily,
     incremental_trade_dates,
     instrument_metadata,
     load_symbols,
+    require_source,
 )
 from cnequity.steps.http_common import (
-    owed_quarters,
-    quarter_end,
     run_incremental_fetched,
     verify_raw_archive,
-    with_empty_quarters,
     write_fetched,
 )
+from cnequity.steps.sync import run_quarters, thin_periods
 
 # TDX xdxr is per-symbol (backfill); EastMoney datacenter supports ex-date filter (daily).
 _CANONICAL_BACKFILL = "tdx_protocol"
 _CANONICAL_DAILY = "eastmoney"
 _CORPORATE_ACTIONS_CHUNK_TASK = "corporate_actions_chunk"
-_MIN_EARNINGS_SCHEDULE_SYMBOLS_PER_PERIOD = 100
 
 
 def _corporate_actions_chunk_id(symbols: list[str]) -> str:
@@ -83,6 +75,8 @@ def _corporate_actions_chunk_id(symbols: list[str]) -> str:
 
 
 logger = logging.getLogger(__name__)
+
+fetch_earnings_disclosure_schedule = eastmoney_reports.reader("earnings_disclosure_schedule")
 
 
 def _record_cninfo_metrics(
@@ -392,37 +386,13 @@ def _delisted_bj_windows(
     )
 
 
-def _validate_earnings_schedule_snapshot(df: pl.DataFrame) -> pl.DataFrame:
-    """Reject a non-empty but obviously truncated report-period snapshot."""
-    if df.is_empty():
-        return df
-    required = {"symbol", "report_period"}
-    missing = sorted(required - set(df.columns))
-    if missing:
-        raise SourcePayloadError(
-            "earnings_disclosure_schedule: response is missing required column(s): "
-            + ", ".join(missing)
-        )
-    counts = (
-        df.unique(subset=["symbol", "report_period"])
-        .group_by("report_period")
-        .agg(pl.len().alias("_symbol_count"))
-        .filter(pl.col("_symbol_count") < _MIN_EARNINGS_SCHEDULE_SYMBOLS_PER_PERIOD)
-    )
-    if not counts.is_empty():
-        details = ", ".join(
-            f"{row['report_period']}={row['_symbol_count']}" for row in counts.iter_rows(named=True)
-        )
-        record_source_gap(
-            "earnings_disclosure_schedule",
-            (
-                "earnings_disclosure_schedule: incomplete report-period snapshot; each "
-                f"observed period needs at least {_MIN_EARNINGS_SCHEDULE_SYMBOLS_PER_PERIOD} "
-                f"unique symbol(s) ({details})"
-            ),
-            frame=df,
-        )
-    return df
+_accept_earnings_schedule = thin_periods(
+    "earnings_disclosure_schedule",
+    ("symbol",),
+    100,
+    whole="report-period snapshot",
+    rows="symbol(s)",
+)
 
 
 def _heal_unrecorded_ex_events(config: Config, trade_date: date, run_id: str, rate_limit) -> int:
@@ -950,22 +920,6 @@ def _window_fetcher(config: Config, trade_date: date, run_id: str):
     return fetch
 
 
-def _xdxr_lanes(config: Config, chunks: int) -> int:
-    """Parallel TDX connections for a corporate-action sweep.
-
-    The configured TDX in-flight cap, which pacing and the cross-process
-    lease ledger already enforce for every TDX request, and never more than
-    ``_XDXR_MAX_LANES``: measured on a mainland link, one lane spends ~317ms
-    per symbol and four reach ~110ms, the 100ms pacing floor, so a fifth would
-    only queue behind the pacer.
-    """
-    cap = config.source_concurrency_for("tdx_protocol", config.tdx_daily_worker_count())
-    return max(1, min(cap, _XDXR_MAX_LANES, chunks))
-
-
-_XDXR_MAX_LANES = 4
-
-
 @register_step(
     "corporate_actions",
     group="core",
@@ -1074,37 +1028,6 @@ def step_corporate_actions(config: Config, trade_date: date, run_id: str, contex
                 "corporate_actions",
                 {"chunks_planned": len(chunks), "chunk_symbols": len(remaining_symbols)},
             )
-        lanes = _xdxr_lanes(config, len(chunks))
-        stop = threading.Event()
-        progress_lock = threading.Lock()
-        swept = 0
-
-        def tick() -> None:
-            # Lanes finish symbols in any order; one shared count keeps the
-            # progress line and the heartbeat monotonic across them.
-            nonlocal swept
-            with progress_lock:
-                swept += 1
-                done = swept
-            sweep_report(done)
-            on_progress(done, len(remaining_symbols))
-
-        def fetch_chunk(chunk: list[str], chunk_scope: str) -> pl.DataFrame:
-            return fetch_corporate_actions(
-                trade_date,
-                symbols=chunk,
-                backfill=True,
-                rate_limit=rl,
-                allow_mock=config.tdx_allow_mock,
-                primary_only=True,
-                config=config,
-                run_id=run_id,
-                fail_loud=True,
-                allow_empty=True,
-                request_scope=chunk_scope,
-                progress_report=lambda _index: tick(),
-                should_stop=stop.is_set,
-            )
 
         def record_chunk(chunk: list[str], chunk_batch_id: str, df_chunk: pl.DataFrame) -> None:
             df_chunk = _drop_stored_splits(config, df_chunk)
@@ -1158,42 +1081,43 @@ def step_corporate_actions(config: Config, trade_date: date, run_id: str, contex
                 rows_written=df_chunk.height,
             )
 
-        def chunk_failed(chunk: list[str], chunk_batch_id: str, exc: Exception) -> None:
-            failed_symbols.extend(chunk)
-            logger.warning(
-                "corporate_actions chunk %s failed for %d symbols: %s",
-                chunk_batch_id,
-                len(chunk),
-                exc,
-            )
-
-        # Each lane owns one TDX connection and fetches whole chunks; every
-        # staging write and ledger receipt stays on this thread, in the order
-        # chunks finish. The shared pacing and in-flight cap still bound the
-        # request rate, so lanes only fill the gaps one connection leaves
-        # waiting on each reply (~0.33s per symbol on one lane, measured).
-        if lanes > 1:
-            logger.info("corporate_actions: %d chunk(s) over %d TDX lane(s)", len(chunks), lanes)
-        pool = ThreadPoolExecutor(max_workers=lanes, thread_name_prefix="xdxr")
-        try:
-            pending = {}
-            for chunk in chunks:
+        # One session for the sweep: its requests overlap up to the TDX cap,
+        # while chunks stay whole so that each has its own receipt.
+        with tdx.Session(config, rate_limit=rl) as session:
+            for start, chunk in zip(
+                range(0, len(remaining_symbols), batch_size), chunks, strict=True
+            ):
                 chunk_batch_id = _corporate_actions_chunk_id(chunk)
-                future = pool.submit(carry(fetch_chunk), chunk, f"chunk:{chunk_batch_id}")
-                pending[future] = (chunk, chunk_batch_id)
-            for future in as_completed(pending):
-                chunk, chunk_batch_id = pending[future]
                 try:
-                    df_chunk = future.result()
+                    df_chunk = fetch_corporate_actions(
+                        trade_date,
+                        symbols=chunk,
+                        backfill=True,
+                        rate_limit=rl,
+                        allow_mock=config.tdx_allow_mock,
+                        primary_only=True,
+                        config=config,
+                        run_id=run_id,
+                        fail_loud=True,
+                        allow_empty=True,
+                        request_scope=f"chunk:{chunk_batch_id}",
+                        on_progress=lambda index, _total, start=start: on_progress(
+                            start + index, len(remaining_symbols)
+                        ),
+                        progress_report=sweep_report,
+                        progress_offset=start,
+                        session=session,
+                    )
                 except Exception as exc:  # noqa: BLE001 — preserve completed chunks for retry
-                    chunk_failed(chunk, chunk_batch_id, exc)
+                    failed_symbols.extend(chunk)
+                    logger.warning(
+                        "corporate_actions chunk %s failed for %d symbols: %s",
+                        chunk_batch_id,
+                        len(chunk),
+                        exc,
+                    )
                     continue
                 record_chunk(chunk, chunk_batch_id, df_chunk)
-        finally:
-            # On Ctrl-C (or any escape) lanes stop at their next symbol rather
-            # than finishing a 100-symbol chunk nobody will record.
-            stop.set()
-            pool.shutdown(wait=True, cancel_futures=True)
 
         if frames:
             df = pl.concat(frames, how="diagonal_relaxed")
@@ -1747,8 +1671,8 @@ def step_corporate_actions_sweep(
 
     The daily path finds events from the exchange's adjusted previous close,
     which misses a cash dividend under half a tick and any day the run did
-    not reach. This asks TDX about every symbol (about 24 minutes on one
-    connection for 5,600 stocks, measured 2026-10-27) and keeps only events
+    not reach. This asks TDX about every symbol (about four minutes
+    for 8,600 stocks and funds at the default TDX pace) and keeps only events
     dated in the last month; scheduled weekly in its own group. Rows already
     in the lake are rewritten unchanged.
     """
@@ -1765,54 +1689,56 @@ def step_corporate_actions_sweep(
     share_events: list[dict] = []
     written = 0
     failed: list[str] = []
-    for start in range(0, len(symbols), _SWEEP_CHUNK):
-        chunk = symbols[start : start + _SWEEP_CHUNK]
-        scope = f"sweep:{trade_date.isoformat()}:{start:05d}"
-        try:
-            frame = fetch_corporate_actions(
-                trade_date,
-                symbols=chunk,
-                backfill=True,
-                rate_limit=rl,
-                allow_mock=config.tdx_allow_mock,
-                primary_only=True,
-                config=config,
-                run_id=run_id,
-                fail_loud=True,
-                allow_empty=True,
-                request_scope=scope,
-                share_events=share_events,
-            )
-        except Exception as exc:  # noqa: BLE001 — the next chunk is independent
-            logger.warning("corporate_actions sweep: chunk %d failed: %s", start, exc)
-            failed.extend(chunk)
-            continue
-        if frame.is_empty():
-            continue
-        recent = frame.filter((pl.col("ex_date") >= since) & (pl.col("ex_date") <= trade_date))
-        recent, _stored = _split_with_vendor(recent, stored_shares)
-        if recent.is_empty():
-            continue
-        result = write_fetched(
-            config,
-            run_id,
-            "corporate_actions",
-            with_provenance(recent, source=_CANONICAL_BACKFILL, data_version="v1"),
-            source=_CANONICAL_BACKFILL,
-            batch_id=f"sweep-{start:05d}",
-            raw_archive_evidence=(
-                verify_raw_archive(
-                    config,
-                    "corporate_actions",
-                    run_id,
-                    source=_CANONICAL_BACKFILL,
+    with tdx.Session(config, rate_limit=rl) as session:
+        for start in range(0, len(symbols), _SWEEP_CHUNK):
+            chunk = symbols[start : start + _SWEEP_CHUNK]
+            scope = f"sweep:{trade_date.isoformat()}:{start:05d}"
+            try:
+                frame = fetch_corporate_actions(
+                    trade_date,
+                    symbols=chunk,
+                    backfill=True,
+                    rate_limit=rl,
+                    allow_mock=config.tdx_allow_mock,
+                    primary_only=True,
+                    config=config,
+                    run_id=run_id,
+                    fail_loud=True,
+                    allow_empty=True,
                     request_scope=scope,
+                    share_events=share_events,
+                    session=session,
                 )
-                if config.should_archive_raw("corporate_actions")
-                else None
-            ),
-        )
-        written += int(result.get("rows_written", recent.height))
+            except Exception as exc:  # noqa: BLE001 — the next chunk is independent
+                logger.warning("corporate_actions sweep: chunk %d failed: %s", start, exc)
+                failed.extend(chunk)
+                continue
+            if frame.is_empty():
+                continue
+            recent = frame.filter((pl.col("ex_date") >= since) & (pl.col("ex_date") <= trade_date))
+            recent, _stored = _split_with_vendor(recent, stored_shares)
+            if recent.is_empty():
+                continue
+            result = write_fetched(
+                config,
+                run_id,
+                "corporate_actions",
+                with_provenance(recent, source=_CANONICAL_BACKFILL, data_version="v1"),
+                source=_CANONICAL_BACKFILL,
+                batch_id=f"sweep-{start:05d}",
+                raw_archive_evidence=(
+                    verify_raw_archive(
+                        config,
+                        "corporate_actions",
+                        run_id,
+                        source=_CANONICAL_BACKFILL,
+                        request_scope=scope,
+                    )
+                    if config.should_archive_raw("corporate_actions")
+                    else None
+                ),
+            )
+            written += int(result.get("rows_written", recent.height))
     out: dict = {"rows_read": written, "rows_written": written, "symbols": len(symbols)}
     if failed:
         out["status"] = "degraded"
@@ -1840,73 +1766,24 @@ def step_corporate_actions_sweep(
 def step_earnings_disclosure_schedule(
     config: Config, trade_date: date, run_id: str, context: dict
 ) -> dict:
-    if not config.sources.get("eastmoney", True):
-        raise SourceUnavailableError(
-            "earnings_disclosure_schedule: eastmoney source disabled in config"
-        )
-    # Period-keyed like financial_statement_items (watermark=False): daily runs
-    # refresh the open disclosure windows; backfill walks every period 2016+.
-    backfill = backfill_of(config).active
-    owed = [] if backfill else owed_quarters(config, "earnings_disclosure_schedule", trade_date)
-    df = _validate_earnings_schedule_snapshot(
-        fetch_earnings_disclosure_schedule(
-            trade_date, backfill=backfill, config=config, owed=[quarter_end(q) for q in owed]
-        )
+    # Period-keyed like financial_statement_items: daily runs refresh the open
+    # disclosure windows; backfill walks every period 2016+.
+    return run_quarters(
+        config,
+        trade_date,
+        run_id,
+        "earnings_disclosure_schedule",
+        fetch_earnings_disclosure_schedule,
+        accept=_accept_earnings_schedule,
+        allow_empty=True,
+        check="backfill_missing_report_periods",
+        periods_are="report period(s)",
     )
-    missing_periods: set[str] = set()
-    if backfill:
-        expected = {
-            f"{period[:4]}Q{(int(period[5:7]) - 1) // 3 + 1}"
-            for period in _backfill_report_dates(
-                trade_date,
-                start=backfill_of(config).start,
-                end=backfill_of(config).end,
-            )
-        }
-        observed = (
-            set(df.get_column("report_period").drop_nulls().to_list())
-            if not df.is_empty() and "report_period" in df.columns
-            else set()
-        )
-        missing_periods = expected - observed
-    if backfill and missing_periods:
-        result: dict
-        if df.is_empty():
-            result = {"rows_read": 0, "rows_written": 0}
-        else:
-            result = write_fetched(
-                config, run_id, "earnings_disclosure_schedule", df, source="eastmoney"
-            )
-        result["status"] = "warning"
-        result["missing_periods"] = len(missing_periods)
-        result["context_updates"] = {
-            "audit_findings": [
-                {
-                    "dataset": "earnings_disclosure_schedule",
-                    "severity": "warning",
-                    "check": "backfill_missing_report_periods",
-                    "message": (
-                        f"earnings disclosure schedule missing {len(missing_periods)} "
-                        f"requested report period(s): {', '.join(sorted(missing_periods)[:8])}"
-                    ),
-                    "missing_periods": sorted(missing_periods),
-                }
-            ]
-        }
-        return result
-    if df.is_empty():
-        result = {"rows_read": 0, "rows_written": 0}
-    else:
-        result = write_fetched(
-            config, run_id, "earnings_disclosure_schedule", df, source="eastmoney"
-        )
-    return with_empty_quarters(result, "earnings_disclosure_schedule", owed, df)
 
 
 @register_step("announcement_index", group="capital", depends_on=["instruments"])
 def step_announcement_index(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    if not config.sources.get("cninfo", True):
-        raise SourceUnavailableError("announcement_index: cninfo source disabled in config")
+    require_source(config, "announcement_index", "cninfo")
     if backfill_of(config).active:
         return _cninfo_range_backfill(
             config,

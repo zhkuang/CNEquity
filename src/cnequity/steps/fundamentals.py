@@ -11,13 +11,13 @@ import httpx
 import polars as pl
 
 from cnequity.config import Config
+from cnequity.datasets import eastmoney_reports
 from cnequity.datasets.eastmoney_windows import CHANGE_DATE, NOTICE_DATE
 from cnequity.datasets.financial_statement_items.eastmoney_legacy import (
     STATEMENT_TYPES,
     fetch_financial_statement_items,
     valid_backfill_unit,
 )
-from cnequity.datasets.valuation_metrics.eastmoney_datacenter import fetch_valuation_metrics
 from cnequity.domain.canonical import dedupe_lazy_by_primary_key
 from cnequity.domain.symbols import is_all_a_symbol, parse_symbol
 from cnequity.orchestrator.outcomes import SourcePayloadError, SourceUnavailableError
@@ -28,9 +28,11 @@ from cnequity.query.parquet_scan import has_dataset, scan_dataset
 from cnequity.run_scope import backfill_of, run_flags_of
 from cnequity.sources.eastmoney_errors import EastMoneyDatacenterError
 from cnequity.steps.common import (
+    add_findings,
     instrument_metadata,
     load_bar_universe,
     load_symbols,
+    require_source,
 )
 from cnequity.steps.http_common import run_incremental_fetched, verify_raw_archive, write_fetched
 from cnequity.storage import StagingWriter
@@ -38,7 +40,13 @@ from equitylake_core.http_policy import SourceCoolingDown
 
 logger = logging.getLogger(__name__)
 
+fetch_share_structure = eastmoney_reports.reader("share_structure")
+fetch_shareholder_counts = eastmoney_reports.reader("shareholder_counts")
+fetch_valuation_metrics = eastmoney_reports.reader("valuation_metrics")
+
 # EastMoney's valuation clist is a live snapshot only; history comes from baostock.
+# Where a backfill starts when no --start is given; baostock itself goes back to
+# the 1990s, for delisted names too, and an earlier --start is honoured.
 _VALUATION_BACKFILL_START = date(2016, 1, 1)
 # Checkpoint every N symbols so a mid-sweep kill still keeps prior chunks in
 # curated (resume via ``_symbols_needing_backfill`` / float_mv fill ratio).
@@ -85,12 +93,103 @@ def _validate_valuation_history_batch(
     return normalized
 
 
+def _datacenter_valuation(config: Config, start: date, end: date | None = None) -> pl.DataFrame:
+    """The datacenter valuation report, with PB on the book value known that day."""
+    return _pb_on_announced_equity(config, fetch_valuation_metrics(start, end, config=config))
+
+
+def _pb_on_announced_equity(config: Config, df: pl.DataFrame) -> pl.DataFrame:
+    """Undo the look-ahead in the datacenter's PB for sessions read back later.
+
+    ``PB_MRQ`` of a past session divides by the newest report *period* that had
+    ended by then, filed or not: asked in December, 2026-07-16 stands on the
+    June equity published in August. PE and PS move on the filing day, and so
+    does baostock's PB. Scaling by the equity used over the equity announced
+    keeps the vendor's own definition; against baostock on five sessions
+    (2019-2026) it lifts the PBs within 1% from 18-34% to 92-98%. A name with
+    no report announced by that session gets no PB.
+    """
+    if df.is_empty() or not has_dataset(config, "financial_statement_items"):
+        return df
+    lf = scan_dataset(config, "financial_statement_items")
+    schema_names = set(lf.collect_schema().names())
+    cond = (
+        (pl.col("item_code") == "total_parent_equity")
+        & pl.col("announce_date").is_not_null()
+        & pl.col("item_value").is_not_null()
+        & pl.col("symbol").is_in(df.get_column("symbol").unique().to_list())
+    )
+    if "consolidation" in schema_names:
+        cond = cond & (
+            pl.col("consolidation").is_null() | (pl.col("consolidation") == "consolidated")
+        )
+    select_cols: list[str | pl.Expr] = [
+        "symbol",
+        pl.col("report_period").cast(pl.Utf8).alias("period"),
+        pl.col("announce_date").cast(pl.Date),
+        pl.col("item_value").alias("equity"),
+    ]
+    sort_by = ["announce_date"]
+    sort_desc = [False]
+    if "evidence" in schema_names:
+        select_cols.append(pl.col("evidence").fill_null(0).alias("_evidence"))
+        sort_by.append("_evidence")
+        sort_desc.append(True)
+    if "source" in schema_names:
+        select_cols.append(pl.col("source").fill_null("").alias("_source"))
+        sort_by.append("_source")
+        sort_desc.append(False)
+    equity = (
+        lf.filter(cond)
+        .select(select_cols)
+        .collect()
+        .sort(sort_by, descending=sort_desc)
+        # A restated report keeps the day it first became public.
+        .unique(["symbol", "period"], keep="first", maintain_order=True)
+        .select("symbol", "period", "announce_date", "equity")
+        .with_columns(
+            pl.date(
+                pl.col("period").str.slice(0, 4).cast(pl.Int32),
+                pl.col("period").str.slice(5, 1).cast(pl.Int32) * 3,
+                1,
+            )
+            .dt.month_end()
+            .alias("ended")
+        )
+    )
+    used = equity.sort("ended").select(
+        "symbol", "ended", pl.col("equity").alias("_used"), pl.col("announce_date").alias("_filed")
+    )
+    # An older period filed late must not displace a newer one already public.
+    known = (
+        equity.sort("announce_date", "ended")
+        .filter(pl.col("ended") == pl.col("ended").cum_max().over("symbol"))
+        .select("symbol", "announce_date", pl.col("equity").alias("_known"))
+    )
+    ahead = pl.col("_filed") > pl.col("trade_date")
+    ratio = pl.when(pl.col("_known") != 0).then(pl.col("_used") / pl.col("_known"))
+    return (
+        df.sort("trade_date")
+        .join_asof(
+            used, left_on="trade_date", right_on="ended", by="symbol", check_sortedness=False
+        )
+        .join_asof(
+            known,
+            left_on="trade_date",
+            right_on="announce_date",
+            by="symbol",
+            check_sortedness=False,
+        )
+        .with_columns(pl.when(ahead).then(pl.col("pb") * ratio).otherwise(pl.col("pb")).alias("pb"))
+        .select(df.columns)
+    )
+
+
 @register_step("valuation_metrics", group="capital", depends_on=["instruments"])
 def step_valuation_metrics(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
     if backfill_of(config).active:
         return _backfill_valuation_metrics(config, trade_date, run_id)
-    if not config.sources.get("eastmoney", True):
-        raise SourceUnavailableError("valuation_metrics: eastmoney source disabled in config")
+    require_source(config, "valuation_metrics", "eastmoney")
     # The EastMoney clist snapshot returns delisted / non-tradable names that
     # never have a price bar (audit: valuation_bars_orphan_symbol). Pin the daily
     # snapshot to the same universe daily_bars actually realises so PE/PB rows are
@@ -101,7 +200,7 @@ def step_valuation_metrics(config: Config, trade_date: date, run_id: str, contex
         trade_date,
         run_id,
         "valuation_metrics",
-        lambda d: fetch_valuation_metrics(d, config=config),
+        lambda d: _datacenter_valuation(config, d),
         source="eastmoney",
         allow_empty=False,
         universe=load_bar_universe(config),
@@ -142,8 +241,6 @@ def _fill_valuation_gaps(config: Config, trade_date: date, run_id: str) -> dict 
     only the (symbol, session) pairs that have a bar and no valuation row. A
     failure here never blocks the day's own fetch; it is reported instead.
     """
-    from datetime import timedelta
-
     from cnequity.quality.cross_checks import last_dense_valuation_date
     from cnequity.steps.common import list_trading_dates
 
@@ -194,6 +291,22 @@ def _fill_valuation_gaps(config: Config, trade_date: date, run_id: str) -> dict 
     }
 
 
+#: ``RPT_VALUEANALYSIS_DET`` begins here (asked 2026-12-26: 2017 holds no row).
+_DATACENTER_FROM = date(2018, 1, 2)
+#: A window up to this long is read by session; baostock asks every symbol
+#: however short the window is, about 14 hours for the whole market.
+_BY_SESSION_DAYS = 45
+
+
+def _read_by_session(config: Config, start: date, end: date) -> bool:
+    """Whether the datacenter report answers [*start*, *end*] better than baostock."""
+    return (
+        config.sources.get("eastmoney", True)
+        and start >= _DATACENTER_FROM
+        and (end - start).days <= _BY_SESSION_DAYS
+    )
+
+
 def _valuation_history_end(config: Config, trade_date: date) -> date:
     """Last date baostock history may write — never the live EastMoney tip.
 
@@ -203,8 +316,6 @@ def _valuation_history_end(config: Config, trade_date: date) -> date:
     day; if none exists yet, stay one day behind the run date so a first-time
     backfill still fills history without inventing today's tip.
     """
-    from datetime import timedelta
-
     from cnequity.quality.cross_checks import last_complete_em_valuation_tip
 
     em_tip = last_complete_em_valuation_tip(config)
@@ -232,8 +343,6 @@ def _em_outage_window(
     baostock fill only what the outage lost: sessions after that last day and
     before the run day, which EastMoney still owns.
     """
-    from datetime import timedelta
-
     from cnequity.quality.cross_checks import last_complete_em_valuation_tip
 
     if requested_end is None:
@@ -250,23 +359,34 @@ def _em_outage_window(
 
 
 def _keys_in_window(
-    config: Config, dataset: str, universe: list[str], start: date, end: date
+    config: Config,
+    dataset: str,
+    universe: list[str],
+    start: date,
+    end: date,
+    *,
+    other_than: str | None = None,
+    drop_null_pe: bool = False,
 ) -> set[tuple[str, date]]:
-    """(symbol, trade_date) keys *dataset* holds for *universe* in the window."""
+    """(symbol, trade_date) keys *dataset* holds for *universe* in the window.
+
+    *other_than* leaves out the rows of that source; *drop_null_pe* also leaves
+    out rows whose ``pe_ttm`` is missing so ``--redo all`` can repair incomplete
+    snapshots.
+    """
     from cnequity.query.parquet_scan import has_dataset, scan_dataset
 
     if not has_dataset(config, dataset):
         return set()
-    keys = (
-        scan_dataset(config, dataset, partition_col="trade_date")
-        .filter(
-            pl.col("trade_date").cast(pl.Date).is_between(start, end)
-            & pl.col("symbol").is_in(universe)
-        )
-        .select("symbol", pl.col("trade_date").cast(pl.Date))
-        .unique()
-        .collect()
+    lf = scan_dataset(config, dataset, partition_col="trade_date")
+    cond = (
+        pl.col("trade_date").cast(pl.Date).is_between(start, end)
+        & pl.col("symbol").is_in(universe)
+        & (pl.lit(True) if other_than is None else pl.col("source").ne_missing(other_than))
     )
+    if drop_null_pe and "pe_ttm" in lf.collect_schema().names():
+        cond = cond & pl.col("pe_ttm").is_not_null()
+    keys = lf.filter(cond).select("symbol", pl.col("trade_date").cast(pl.Date)).unique().collect()
     return set(keys.iter_rows())
 
 
@@ -290,18 +410,14 @@ def _fill_em_outage_from_datacenter(
     price bar in the window must come back with a valuation row, or the step
     fails and its staged rows are never compacted — a partial window is the
     sparse tip ``_valuation_history_end`` exists to prevent. Sessions the lake
-    already holds a valuation row for, from any source, are left alone.
+    already holds a valuation row for, from any source, are left alone; with
+    ``--redo all`` the rows this same report wrote are read again.
     """
-    from cnequity.datasets.valuation_metrics.eastmoney_datacenter import (
-        SOURCE,
-        fetch_valuation_datacenter,
-    )
-
     base = {
         "orphan_purge": purge_summary,
         "history_start": start.isoformat(),
         "history_end": end.isoformat(),
-        "source": SOURCE,
+        "source": eastmoney_reports.VALUATION_SOURCE,
     }
     if end < start:
         return {"rows_read": 0, "rows_written": 0, "note": "empty outage window", **base}
@@ -309,13 +425,22 @@ def _fill_em_outage_from_datacenter(
     # history (market-cap density since 2016) and so re-fetched ~1,050 names
     # whose window was already complete. The outage question is per session.
     expected = _keys_in_window(config, "daily_bars", universe, start, end)
-    held = _keys_in_window(config, "valuation_metrics", universe, start, end)
+    redo = backfill_of(config).redo == "all"
+    held = _keys_in_window(
+        config,
+        "valuation_metrics",
+        universe,
+        start,
+        end,
+        other_than=eastmoney_reports.VALUATION_SOURCE if redo else None,
+        drop_null_pe=redo,
+    )
     gaps = expected - held
     todo = sorted({symbol for symbol, _ in gaps})
     if not todo:
         return {"rows_read": 0, "rows_written": 0, "note": "all sessions already filled", **base}
 
-    df = fetch_valuation_datacenter(start, end, config=config)
+    df = _datacenter_valuation(config, start, end)
     wanted = pl.DataFrame(
         sorted(gaps), schema={"symbol": pl.Utf8, "trade_date": pl.Date}, orient="row"
     )
@@ -337,8 +462,8 @@ def _fill_em_outage_from_datacenter(
         config,
         run_id,
         "valuation_metrics",
-        df.with_columns(pl.lit(SOURCE).alias("source")),
-        source=SOURCE,
+        df,
+        source=eastmoney_reports.VALUATION_SOURCE,
         batch_id="datacenter-outage",
     )
     return {
@@ -408,15 +533,17 @@ def _backfill_valuation_metrics_locked(config: Config, trade_date: date, run_id:
     if bar_universe:
         universe = [s for s in universe if s in bar_universe]
     history_end = _valuation_history_end(config, trade_date)
-    history_start = max(
-        backfill_of(config).start or _VALUATION_BACKFILL_START,
-        _VALUATION_BACKFILL_START,
-    )
+    history_start = backfill_of(config).start or _VALUATION_BACKFILL_START
     requested_end = backfill_of(config).end
     if run_flags_of(config).valuation_fill_em_outage:
         start, end = _em_outage_window(config, trade_date, history_start, requested_end)
         return _fill_em_outage_from_datacenter(config, run_id, universe, start, end, purge_summary)
     if requested_end is not None:
+        last = min(requested_end, trade_date - timedelta(days=1))
+        if history_start <= last and _read_by_session(config, history_start, last):
+            return _fill_em_outage_from_datacenter(
+                config, run_id, universe, history_start, last, purge_summary
+            )
         history_end = min(history_end, requested_end)
     # baostock carries no Beijing names: every BJ query fails after its retries
     # (347 of them cost ~2 h of the 2026-09-26 outage fill, then failed the
@@ -450,6 +577,21 @@ def _backfill_valuation_metrics_locked(config: Config, trade_date: date, run_id:
     # Year-end share counts miss intra-year changes; the lake's own share
     # history gives the count effective on each session where it has one.
     shares = load_share_counts(config)
+    spans = _spans_to_ask(config, todo, history_start, history_end)
+    shares_from = dict(
+        shares.filter(pl.col("total_shares") > 0)
+        .group_by("symbol")
+        .agg(pl.col("change_date").min())
+        .iter_rows()
+    )
+    # Those names get total_mv from the lake's share history; asking baostock
+    # for year-end counts as well would only double the requests.
+    shares_held = {
+        symbol
+        for symbol in todo
+        if (first := shares_from.get(symbol)) is not None
+        and first <= spans.get(symbol, (history_start, history_end))[0]
+    }
     rows_read = 0
     rows_written = 0
     all_failed: list[str] = []
@@ -458,7 +600,14 @@ def _backfill_valuation_metrics_locked(config: Config, trade_date: date, run_id:
     for offset in range(0, len(todo), _VALUATION_BACKFILL_CHUNK):
         batch = todo[offset : offset + _VALUATION_BACKFILL_CHUNK]
         try:
-            df, failed = fetch_valuation_history(batch, history_start, history_end, config=config)
+            df, failed = fetch_valuation_history(
+                batch,
+                history_start,
+                history_end,
+                config=config,
+                spans=spans,
+                shares_held=shares_held,
+            )
         except RuntimeError as exc:
             # Ban / login death mid-sweep: keep prior chunks, surface remainder.
             aborted_reason = str(exc)
@@ -516,6 +665,83 @@ def _backfill_valuation_metrics_locked(config: Config, trade_date: date, run_id:
 _MV_FILL_DONE_RATIO = 0.80
 
 
+def _valuation_gaps(
+    config: Config, universe: list[str], start: date, end: date
+) -> pl.DataFrame | None:
+    """Per symbol, the traded sessions in the window and those with no valuation row.
+
+    A row from any source counts as held. ``sparse`` says baostock's rows lack a
+    market cap on too many of those sessions; suspended days are not judged,
+    since without turnover baostock implies no float. ``None`` when the lake has
+    no bars to compare with; a symbol that did not trade in the window is absent.
+    """
+    if not has_dataset(config, "daily_bars"):
+        return None
+    window = pl.col("trade_date").is_between(start, end) & pl.col("symbol").is_in(universe)
+    key = ("symbol", pl.col("trade_date").cast(pl.Date))
+    traded = scan_dataset(
+        config, "daily_bars", partition_col="trade_date", start=start, end=end, traded_only=True
+    )
+    if not {"symbol", "trade_date"} <= set(traded.collect_schema().names()):
+        return None
+    sessions = traded.select(*key).filter(window).unique()
+    if has_dataset(config, "valuation_metrics"):
+        held = (
+            dedupe_lazy_by_primary_key(
+                scan_dataset(
+                    config, "valuation_metrics", partition_col="trade_date", start=start, end=end
+                ),
+                "valuation_metrics",
+            )
+            .select(
+                *key,
+                pl.col("source").eq_missing("baostock").alias("held"),
+                pl.any_horizontal(pl.col("float_mv", "total_mv").is_null()).alias("bare"),
+            )
+            .filter(window)
+        )
+        sessions = sessions.join(held, on=["symbol", "trade_date"], how="left")
+    else:
+        sessions = sessions.with_columns(
+            pl.lit(None, dtype=pl.Boolean).alias("held"),
+            pl.lit(None, dtype=pl.Boolean).alias("bare"),
+        )
+    # ``held`` is null without a row, else whether the row is baostock's own.
+    missing = pl.col("trade_date").filter(pl.col("held").is_null())
+    return (
+        sessions.group_by("symbol")
+        .agg(
+            pl.col("trade_date").min().alias("first"),
+            pl.col("trade_date").max().alias("last"),
+            missing.min().alias("missing_from"),
+            missing.max().alias("missing_to"),
+            (
+                (pl.col("held") & pl.col("bare")).sum()
+                > (1 - _MV_FILL_DONE_RATIO) * pl.col("held").sum()
+            ).alias("sparse"),
+        )
+        .collect()
+    )
+
+
+def _spans_to_ask(
+    config: Config, symbols: list[str], start: date, end: date
+) -> dict[str, tuple[date, date]]:
+    """The part of the window each symbol is asked for.
+
+    From its first to its last session without a valuation row, or its whole
+    traded span when only the market cap is sparse. A name that delisted in
+    2004 is then not asked for the years since, one request each.
+    """
+    gaps = _valuation_gaps(config, symbols, start, end)
+    if gaps is None:
+        return {}
+    return {
+        row["symbol"]: (row["missing_from"] or row["first"], row["missing_to"] or row["last"])
+        for row in gaps.iter_rows(named=True)
+    }
+
+
 def _symbols_needing_backfill(
     config: Config,
     universe: list[str],
@@ -525,16 +751,20 @@ def _symbols_needing_backfill(
 ) -> list[str]:
     """Symbols missing baostock history, or with sparse market-cap fill.
 
-    When ``end`` is supplied, a dense partial history is not considered done
-    until its latest stored day reaches the requested window. Known listing
-    spans shorten or eliminate the expected window for names that were not yet
-    listed or had already delisted.
+    When ``end`` is supplied, a symbol is done only if every session it traded
+    in the window has a valuation row. Judging by the newest stored day alone
+    passed 230 delisted names whose rows started in 2016 as complete back to
+    2001. A lake without bars falls back to that day and the listing span.
     """
     import polars as pl
 
+    window_start = start or _VALUATION_BACKFILL_START
+    gaps = _valuation_gaps(config, universe, window_start, end) if end is not None else None
+    if gaps is not None:
+        owed = set(gaps.filter(pl.col("missing_from").is_not_null() | pl.col("sparse"))["symbol"])
+        return [symbol for symbol in universe if symbol in owed]
     expected_end: dict[str, date | None] | None = None
     if end is not None:
-        window_start = start or _VALUATION_BACKFILL_START
         expected_end = {symbol: end for symbol in universe}
         metadata = instrument_metadata(config)
         if not metadata.is_empty() and "symbol" in metadata.columns:
@@ -629,8 +859,7 @@ def _with_units(result: dict, marks: _StagedUnits) -> dict:
     """*result*, naming the units its run staged for compact to record."""
     named = marks.findings()
     if named:
-        updates = result.setdefault("context_updates", {})
-        updates["audit_findings"] = [*(updates.get("audit_findings") or []), *named]
+        add_findings(result, *named)
     return result
 
 
@@ -1100,7 +1329,7 @@ def _daily_with_f10(
             "check": "f10_statements_unavailable",
             "message": f"F10 statements unavailable; read again tomorrow: {str(exc)[:300]}",
         }
-        result.setdefault("context_updates", {}).setdefault("audit_findings", []).append(finding)
+        add_findings(result, finding)
         return result
     findings = added.pop("f10_findings")
     result["rows_read"] = int(result.get("rows_read", 0)) + int(added.get("rows_read", 0))
@@ -1108,7 +1337,7 @@ def _daily_with_f10(
     if "f10_vintages" in added:
         result["f10_vintages"] = added["f10_vintages"]
     if findings:
-        result.setdefault("context_updates", {}).setdefault("audit_findings", []).extend(findings)
+        add_findings(result, *findings)
     return result
 
 
@@ -1461,10 +1690,7 @@ def _run_shareholder_step(
     daily_lookback_days: int,
 ) -> dict:
     """Persist complete date windows as they arrive and keep later failures scoped."""
-    from datetime import timedelta
-
-    if not config.sources.get("eastmoney", True):
-        raise SourceUnavailableError(f"{dataset}: eastmoney source disabled in config")
+    require_source(config, dataset, "eastmoney")
 
     symbols = backfill_of(config).symbol_list() if dataset == "share_structure" else None
     if backfill_of(config).active:
@@ -1675,8 +1901,6 @@ def _run_shareholder_step(
 
 @register_step("share_structure", group="core", depends_on=["instruments"])
 def step_share_structure(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    from cnequity.datasets.share_structure.source import fetch_share_structure
-
     return _run_shareholder_step(
         config,
         trade_date,
@@ -1690,8 +1914,6 @@ def step_share_structure(config: Config, trade_date: date, run_id: str, context:
 
 @register_step("shareholder_counts", group="fundamentals", depends_on=["instruments"])
 def step_shareholder_counts(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    from cnequity.datasets.shareholder_counts.source import fetch_shareholder_counts
-
     return _run_shareholder_step(
         config,
         trade_date,
@@ -1792,7 +2014,7 @@ def backfill_statement_gap_ths_official(
     from cnequity.datasets.financial_statement_items.ths_official import fetch_statements
     from cnequity.sources.ths_official import SOURCE as THS_SOURCE
     from cnequity.sources.ths_official import ThsOfficialClient
-    from cnequity.storage.raw_archive import RawPayloadArchive, begin_capture
+    from cnequity.storage.raw_archive import RawPayloadArchive, run_archive
 
     dataset = "financial_statement_items"
     if not getattr(config, "ths_official_backfill_enabled", False):
@@ -1813,19 +2035,7 @@ def backfill_statement_gap_ths_official(
         scope = f"ths_gap:{start.isoformat()}:{end.isoformat()}:{offset:06d}"
         if not archives_raw:
             return scope, None
-        nonce = begin_capture(config, dataset, run_id, source=THS_SOURCE, request_scope=scope)
-        return scope, RawPayloadArchive(
-            config.meta_root,
-            enabled=True,
-            datasets=[dataset],
-            compression=getattr(config, "raw_archive_compression", "gzip"),
-            max_payload_bytes=getattr(config, "raw_archive_max_payload_bytes", None),
-            capture_owner=config,
-            capture_run_id=run_id,
-            capture_source=THS_SOURCE,
-            capture_scope=scope,
-            capture_nonce=nonce,
-        )
+        return scope, run_archive(config, dataset, run_id, source=THS_SOURCE, request_scope=scope)
 
     # The announce-date scan below needs no archive; the per-chunk clients do.
     client = ThsOfficialClient(api_key, config=config, archive=None, run_id=run_id)
@@ -1911,24 +2121,12 @@ def backfill_statement_gap_ths_official(
 def _tdx_fin_archive(config: Config, run_id: str, scope: str):
     """A raw archive bound to one package capture, or None when not archived."""
     from cnequity.datasets.financial_statement_items.tdx_fin import SOURCE as TDX_FIN
-    from cnequity.storage.raw_archive import RawPayloadArchive, begin_capture
+    from cnequity.storage.raw_archive import run_archive
 
     dataset = "financial_statement_items"
     if not config.should_archive_raw(dataset):
         return None
-    nonce = begin_capture(config, dataset, run_id, source=TDX_FIN, request_scope=scope)
-    return RawPayloadArchive(
-        config.meta_root,
-        enabled=True,
-        datasets=[dataset],
-        compression=getattr(config, "raw_archive_compression", "gzip"),
-        max_payload_bytes=getattr(config, "raw_archive_max_payload_bytes", None),
-        capture_owner=config,
-        capture_run_id=run_id,
-        capture_source=TDX_FIN,
-        capture_scope=scope,
-        capture_nonce=nonce,
-    )
+    return run_archive(config, dataset, run_id, source=TDX_FIN, request_scope=scope)
 
 
 def _without_held_keys(config: Config, frame: pl.DataFrame, period: str) -> pl.DataFrame:

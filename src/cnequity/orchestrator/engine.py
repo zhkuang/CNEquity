@@ -58,6 +58,7 @@ from cnequity.orchestrator.outcomes import (
 )
 from cnequity.orchestrator.registry import (
     STEP_REGISTRY,
+    ensure_steps_registered,
     get_step,
     market_calendar,
     receipt_dataset,
@@ -65,6 +66,7 @@ from cnequity.orchestrator.registry import (
 from cnequity.orchestrator.run_lock import EVENTS_SWEEP_LOCK
 from cnequity.orchestrator.verdict import CORE_FAILED
 from cnequity.progress import step_scope
+from cnequity.query.views import views_follow_publishes
 from cnequity.run_scope import backfill_of, set_backfill
 from equitylake_core.app.steps import Outcome as CoreOutcome
 from equitylake_core.app.steps import Status as CoreStatus
@@ -191,11 +193,13 @@ class JobEngine:
     """Wave-based ingestion orchestrator."""
 
     def __init__(self, config: Config, *, calendar: Calendar | None = None):
+        ensure_steps_registered()
         self.config = config
         self.manifest = Manifest(config.manifest_path, config=config)
         # Which days trade and what day it is where the market trades.
         self.calendar = calendar if calendar is not None else market_calendar(config)
 
+    @views_follow_publishes()
     def run_job(
         self,
         job_name: str,
@@ -210,9 +214,8 @@ class JobEngine:
     ) -> dict[str, Any]:
         trade_date = trade_date or self.calendar.today()
         set_backfill(self.config, active=backfill)
-        # Here as well as at `cne` start-up: callers such as
-        # scripts/run_catchup.py, run by another project's launchd agent at a
-        # 256-descriptor limit, drive the engine without either entry point.
+        # Direct callers bypass CLI startup and may inherit launchd's
+        # 256-descriptor soft limit.
         from equitylake_core.files import raise_open_file_limit
 
         raise_open_file_limit()
@@ -514,6 +517,11 @@ class JobEngine:
     @staticmethod
     def _step_dataset(name: str, out: dict[str, Any]) -> str:
         """Resolve a step's logical output dataset from its result or name."""
+        # A compatibility view shares the physical table, but its attempts
+        # have their own receipts. A failure has no result payload, so a
+        # successful retry must use the same key as the failed attempt.
+        if out.get("compat_view") == name:
+            return name
         explicit = out.get("dataset")
         if isinstance(explicit, str) and explicit:
             return explicit

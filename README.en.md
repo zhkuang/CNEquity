@@ -25,7 +25,7 @@ Free A-share data APIs are easy to find, yet every quant researcher ends up writ
 ## Highlights
 
 - **No sign-up, no token**: basic collection uses public sources only; Tushare and other paid sources backfill history only when you turn them on.
-- **88 datasets**: Shanghai, Shenzhen, and Beijing stock prices, adjustment factors, financial statements, announcements and corporate events, fund flows, dragon-tiger lists, Stock Connect, indices and sectors, macro, and futures and options, organized by research use into L0–L9 ([dataset catalog](docs/en/datasets/catalog.md)).
+- **89 datasets**: Shanghai, Shenzhen, and Beijing stock prices, adjustment factors, financial statements, announcements and corporate events, fund flows, dragon-tiger lists, Stock Connect, indices and sectors, macro, and futures and options, organized by research use into L0–L9 ([dataset catalog](docs/en/datasets/catalog.md)).
 - **Resumable, fetches only the gaps**: a coverage ledger records how far each partition has been fetched, so rerunning the same command picks up where it stopped; each batch publishes atomically once its checks pass, so nobody reads half-written data ([coverage and planning](docs/en/architecture/overview.md#coverage)).
 - **Backtest-safe**: adjustment built in, financials strictly point-in-time by disclosure date, and versioned historical universes that keep delisted stocks ([query semantics](docs/en/query/guide.md#pit)).
 - **Row-level provenance and replay**: every row carries `source`, `data_version`, and `fetched_at`; pin a revision and keep a read receipt ([revisions and reproducibility](docs/en/architecture/overview.md#revisions)).
@@ -116,7 +116,7 @@ AKShare, Tushare, and Baostock are data APIs, made for fetching on demand; CNEqu
 
 ## Data coverage
 
-88 datasets (78 collected, 10 derived). Minutes, trade snapshots, futures and options, and [best-effort](docs/en/datasets/catalog.md#coverage) datasets such as money flow, news, and popularity ranks are off by default; turn them on in the config when you need them. Keys, history starts, and sources are in the [dataset catalog](docs/en/datasets/catalog.md) and [fields and units](docs/en/datasets/schema.md).
+89 datasets (79 collected, 10 derived). Minutes, trade snapshots, futures and options, and [best-effort](docs/en/datasets/catalog.md#coverage) datasets such as money flow, news, and popularity ranks are off by default; turn them on in the config when you need them. Keys, history starts, and sources are in the [dataset catalog](docs/en/datasets/catalog.md) and [fields and units](docs/en/datasets/schema.md).
 
 <details>
 <summary><b>What each layer L0–L9 contains</b></summary>
@@ -138,7 +138,7 @@ AKShare, Tushare, and Baostock are data APIs, made for fetching on demand; CNEqu
 
 ## FAQ
 
-**Can I get real-time quotes?** Yes. `cne.quote("600519")` gives the current price, `cne.market(board="star", sort="pct_change")` ranks a board, and `cne.watch()` follows quotes as they move; on the command line use `cne quote`, and AI agents use the MCP tool `get_quote`. Quotes are fetched on the spot from Tencent, Sina, and TDX, never written to the lake, and need no lake. `cne.bars("600519", start="2024-01-01")` fetches unadjusted daily bars when there is no lake. `cne.intraday()` and `cne.ticks()` give the session's minute line and trades; historical minute bars and trade snapshots are optional datasets. See [Realtime quotes](docs/en/query/realtime.md).
+**Can I get real-time quotes?** Yes. `cne.quote("600519")` gives the current price, `cne.market(board="star", sort="pct_change")` ranks a board, `cne.sectors()`, `cne.limit_pool()` and `cne.movers()` show sector rankings, the limit-up/down pool and fast movers, `cne.watch()` follows quotes (including `via="stream"` push), and `cne.option_chain()` / `cne.futures_intraday()` cover option chains and futures intraday bars; on the command line use `cne quote`, and AI agents use realtime MCP tools such as `get_quote`. Quotes are fetched on the spot from Tencent, Sina, and TDX, never written to the lake, and need no lake. `cne.bars("600519", start="2024-01-01")` fetches unadjusted daily bars when there is no lake. `cne.intraday()` and `cne.ticks()` give the session's minute line and trades; historical minute bars and trade snapshots are optional datasets. See [Realtime quotes](docs/en/query/realtime.md).
 
 **Can it run backtests or place orders?** No, it is only the data layer. The tables `load()` returns and the Parquet that `cne storage export` writes plug into any backtesting framework.
 

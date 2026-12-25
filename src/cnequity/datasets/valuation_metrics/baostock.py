@@ -3,7 +3,7 @@
 EastMoney's valuation endpoint is a live snapshot (the clist page stamped with
 today's ``trade_date``); it cannot replay history. Baostock exposes per-symbol
 daily ``peTTM`` / ``pbMRQ`` / ``psTTM`` plus ``volume`` / ``turn`` / ``close``
-back to 2016.
+back to the 1990s, for names that have since delisted as well.
 
 Market cap on the backfill path, each value labelled with its basis
 (``domain/valuation``):
@@ -30,13 +30,14 @@ park a decade of null market-cap rows.
 from __future__ import annotations
 
 import logging
-import math
 import time
+from collections.abc import Collection, Mapping
 from datetime import date
 
 import polars as pl
 
 from cnequity.datasets.daily_bars.baostock_history import query_history
+from cnequity.domain.numeric import finite_float
 from cnequity.domain.valuation import (
     FLOAT_MV_TURN_IMPLIED,
     TOTAL_MV_YEAR_END_ESTIMATE,
@@ -77,16 +78,6 @@ _OUTPUT_SCHEMA = {
     # row is staged; not a valuation_metrics column.
     "close": pl.Float64,
 }
-
-
-def _to_float(raw: str | None) -> float | None:
-    if raw is None or raw == "":
-        return None
-    try:
-        parsed = float(raw)
-    except (TypeError, ValueError):
-        return None
-    return parsed if math.isfinite(parsed) else None
 
 
 def _float_mv_from_turn(
@@ -139,7 +130,7 @@ def _year_end_total_shares(
                 raise RuntimeError(
                     f"baostock profit data for {symbol} returned another code: {reported_code}"
                 )
-            shares = _to_float(data.get("totalShare"))
+            shares = finite_float(data.get("totalShare"))
             stat_raw = data.get("statDate") or f"{year}-12-31"
             if shares is None or shares <= 0:
                 continue
@@ -176,7 +167,9 @@ def _year_windows(start: date, end: date) -> list[tuple[date, date]]:
     return out
 
 
-def _fetch_one(bs, symbol: str, start: date, end: date, *, config=None) -> list[dict] | None:
+def _fetch_one(
+    bs, symbol: str, start: date, end: date, *, config=None, year_end_shares: bool = True
+) -> list[dict] | None:
     """Rows for one symbol, or ``None`` if the k-data query errored (retryable).
 
     An ``error_code == '0'`` result with zero rows is a legitimate empty
@@ -206,7 +199,11 @@ def _fetch_one(bs, symbol: str, start: date, end: date, *, config=None) -> list[
         while rs.next():
             raw_rows.append(list(rs.get_row_data()))
 
-    share_points = _year_end_total_shares(bs, symbol, start, end, config=config) if raw_rows else []
+    share_points = (
+        _year_end_total_shares(bs, symbol, start, end, config=config)
+        if raw_rows and year_end_shares
+        else []
+    )
 
     out: list[dict] = []
     identity_mismatches = 0
@@ -229,9 +226,9 @@ def _fetch_one(bs, symbol: str, start: date, end: date, *, config=None) -> list[
                 _code,
             )
             continue
-        close = _to_float(close_s)
-        volume = _to_float(volume_s)
-        turn = _to_float(turn_s)
+        close = finite_float(close_s)
+        volume = finite_float(volume_s)
+        turn = finite_float(turn_s)
         float_mv = _float_mv_from_turn(close, volume, turn)
         try:
             trade = date.fromisoformat(trade_raw)
@@ -249,10 +246,10 @@ def _fetch_one(bs, symbol: str, start: date, end: date, *, config=None) -> list[
             {
                 "symbol": symbol,
                 "trade_date": trade,
-                "pe_ttm": _to_float(pe),
+                "pe_ttm": finite_float(pe),
                 "pe_dynamic": None,
-                "pb": _to_float(pb),
-                "ps_ttm": _to_float(ps),
+                "pb": finite_float(pb),
+                "ps_ttm": finite_float(ps),
                 "total_mv": total_mv,
                 "float_mv": float_mv,
                 "total_mv_basis": TOTAL_MV_YEAR_END_ESTIMATE if total_mv is not None else None,
@@ -278,6 +275,8 @@ def fetch_valuation_history(
     bs=None,
     sleep=time.sleep,
     config=None,
+    spans: Mapping[str, tuple[date, date]] | None = None,
+    shares_held: Collection[str] = (),
 ) -> tuple[pl.DataFrame, list[str]]:
     """Per-symbol daily PE/PB/PS + market cap from baostock over ``[start, end]``.
 
@@ -287,10 +286,22 @@ def fetch_valuation_history(
 
     ``bs`` / ``sleep`` / ``config`` are injectable for offline tests. Pass
     ``config`` in production so ``[sources.baostock]`` pacing applies.
+
+    ``spans`` narrows the window of the symbols it names. ``shares_held`` names
+    symbols whose share history the caller already has: their ``total_mv`` comes
+    back null instead of costing one year-end query per year.
     """
 
     def fetch_one(bs_session, symbol: str, window_start: date, window_end: date):
-        return _fetch_one(bs_session, symbol, window_start, window_end, config=config)
+        first, last = (spans or {}).get(symbol, (window_start, window_end))
+        return _fetch_one(
+            bs_session,
+            symbol,
+            max(first, window_start),
+            min(last, window_end),
+            config=config,
+            year_end_shares=symbol not in shares_held,
+        )
 
     rows, failed = fetch_per_symbol(
         symbols,

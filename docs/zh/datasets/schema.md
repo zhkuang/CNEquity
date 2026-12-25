@@ -17,7 +17,7 @@
 | **L1 行情** | [`convertible_bond_bars`](#convertible_bond_bars) · [`limit_prices`](#limit_prices) · [`daily_bars`](#daily_bars) · [`index_bars`](#index_bars) · [`minute_bars`](#minute_bars) · [`minute_bars_5m`](#minute_bars) · [`trade_ticks`](#trade_ticks) · [`quote_snapshots`](#quote_snapshots) · [`adj_factors`](#adj_factors) · [`minute_bars_15m`](#minute_bars_15m) · [`minute_bars_30m`](#minute_bars_15m) · [`minute_bars_60m`](#minute_bars_15m) · [`delisting_events`](#delisting_events) · [`delisting_evidence`](#delisting_evidence) · [`cell_decisions`](#cell_decisions) |
 | **L2 公司事件** | [`holder_trades`](#holder_trades) · [`share_repurchases`](#share_repurchases) · [`earnings_forecasts`](#earnings_forecasts) · [`investor_visits`](#investor_visits) · [`convertible_bond_calls`](#convertible_bond_calls) · [`convertible_bond_conversions`](#convertible_bond_conversions) · [`corporate_actions`](#corporate_actions) · [`announcement_index`](#announcement_index) · [`earnings_disclosure_schedule`](#earnings_disclosure_schedule) |
 | **L3 基本面** | [`business_segments`](#business_segments) · [`executive_compensation`](#executive_compensation) · [`financial_statement_items`](#financial_statement_items) · [`share_structure`](#share_structure) · [`shareholder_counts`](#shareholder_counts) · [`top_holders`](#top_holders) · [`valuation_metrics`](#valuation_metrics) · [`analyst_consensus`](#analyst_consensus) · [`broker_forecasts`](#broker_forecasts) |
-| **L4 资金面** | [`fund_flow_tushare`](#fund_flow_tushare) · [`chip_distribution`](#chip_distribution) · [`northbound_top10`](#northbound_top10) · [`limit_events`](#limit_events) · [`hot_money_traders`](#hot_money_traders) · [`hot_money_trades`](#hot_money_trades) · [`limit_ladder`](#limit_ladder) · [`kpl_limit_ups`](#kpl_limit_ups) · [`fund_flow_ths_tushare`](#fund_flow_ths_tushare) · [`fund_flow`](#fund_flow) · [`margin_trading`](#margin_trading) · [`northbound_holdings`](#northbound_holdings) · [`northbound_flows`](#northbound_flows) · [`dragon_tiger`](#dragon_tiger) · [`block_trades`](#block_trades) · [`institutional_holdings`](#institutional_holdings) · [`fund_flow_ths`](#fund_flow_ths) |
+| **L4 资金面** | [`fund_flow_tushare`](#fund_flow_tushare) · [`chip_distribution`](#chip_distribution) · [`northbound_top10`](#northbound_top10) · [`limit_events`](#limit_events) · [`hot_money_traders`](#hot_money_traders) · [`hot_money_trades`](#hot_money_trades) · [`limit_ladder`](#limit_ladder) · [`kpl_limit_ups`](#kpl_limit_ups) · [`fund_flow_ths_tushare`](#fund_flow_ths_tushare) · [`fund_flow`](#fund_flow) · [`margin_trading`](#margin_trading) · [`etf_shares`](#etf_shares) · [`northbound_holdings`](#northbound_holdings) · [`northbound_flows`](#northbound_flows) · [`dragon_tiger`](#dragon_tiger) · [`block_trades`](#block_trades) · [`institutional_holdings`](#institutional_holdings) · [`fund_flow_ths`](#fund_flow_ths) |
 | **L5 结构行业** | [`sector_members`](#sector_members) · [`index_constituents`](#index_constituents) · [`industry_members`](#industry_members) · [`industry_index`](#industry_index) |
 | **L6 宏观** | [`macro_indicators`](#macro_indicators) · [`market_breadth`](#market_breadth) |
 | **L7 舆情 / 轮动** | [`popularity_ranks`](#popularity_ranks) · [`strongest_sectors`](#strongest_sectors) · [`investor_qa`](#investor_qa) · [`sentiment_scores`](#sentiment_scores) · [`hot_rank`](#hot_rank) · [`sector_bars`](#sector_bars) · [`sector_fund_flow`](#sector_fund_flow) · [`sector_fund_flow_ths`](#sector_fund_flow_ths) · [`news_headlines`](#news_headlines) · [`flash_news_wire`](#flash_news_wire) · [`economic_calendar`](#economic_calendar) · [`economic_events`](#economic_events) · [`market_holidays`](#market_holidays) |
@@ -35,7 +35,7 @@
 | symbol | string | 主键 |
 | name | string | 证券简称，不含交易所当天加的 `XD`、`XR`、`DR`、`N`、`C` 前缀 |
 | exchange | string | SH/SZ/BJ |
-| asset_type | string | stock/etf/index；旧 `etf` 值也包含部分 LOF，不可据此判定 ETF 研究资格 |
+| asset_type | string | stock/etf/index；旧 `etf` 值也包含部分 LOF 和沪深公募 REIT（上海 `508`、深圳 `180` 和 `181` 开头），不可据此判定 ETF 研究资格 |
 | list_date | date | 可空；行情来源没给日期的代码，由巨潮 IPO 日历或交易所公布的日期补上，`source` 仍是整行的来源；补了哪些代码记在该次修订的元数据 `listing_dates` |
 | delist_date | date | 可空；最后一个上市交易日（含当天，停牌占位也算），即摘牌日的前一个交易日 |
 | prev_symbol | string | 可空 |
@@ -153,7 +153,7 @@
 
 ##### 前收盘（`pre_close`）
 
-交易所行情公布的当日前收盘，来自上交所行情快照、北交所行情板和通达信实时行情（深市股票和沪深基金经通达信），从 0.13.0 起随日更写入；北交所行情板取不到时改用新浪的批量行情，它给出同一个前收盘。K 线历史（通达信历史、新浪、Baostock、同花顺）不提供，这些行和既有历史为空。除权除息日的前收盘就是交易所算出的除权参考价，所以 `前一交易日收盘 ÷ pre_close` 就是当日应有的复权因子台阶，平日为 1。派生复权因子时按此核对，偏离超过容差（另加前收盘半分钱的舍入）报 `adj_factor_pre_close_divergence`。之后用 K 线回补同一交易日时，已有的前收盘会保留。北交所日线缺前收盘或成交额时，`cne run maintain` 用当天归档的北交所行情板补上，没有归档的只从通达信补成交额，前收盘留空。备用源的成交量比归档的行情板少一手以上、价格又全部一致时（例如当晚还没计入大宗交易），成交量和成交额改用行情板的。沪深日线缺前收盘时同样用当天归档的上交所、深交所行情板补：价格与看板一致才补，成交额不取；深交所可以按日期补取没有归档的日子，上交所只提供当前交易日，没有归档就留空。`index_bars` 共用这一列，目前没有写入来源。
+交易所行情公布的当日前收盘，来自上交所行情快照、北交所行情板和通达信实时行情（深市股票和沪深基金经通达信），从 0.13.0 起随日更写入；北交所行情板取不到时改用新浪的批量行情，它给出同一个前收盘。K 线历史（通达信历史、新浪、Baostock、同花顺）不提供，这些行和既有历史为空。除权除息日的前收盘就是交易所算出的除权参考价，所以 `前一交易日收盘 ÷ pre_close` 就是当日应有的复权因子台阶，平日为 1。派生复权因子时按此核对，偏离超过容差（另加前收盘半分钱的舍入）报 `adj_factor_pre_close_divergence`。之后用 K 线回补同一交易日时，已有的前收盘会保留。北交所日线缺前收盘或成交额时，`cne run maintain` 用当天归档的北交所行情板补上，没有归档的只从通达信补成交额，前收盘留空。备用源的成交量比归档的行情板少一手以上、价格又全部一致时（例如当晚还没计入大宗交易），成交量和成交额改用行情板的。沪深日线缺前收盘时同样用当天归档的上交所、深交所行情板补：价格与看板一致才补，成交额不取；深交所可以按日期补取没有归档的日子，上交所只提供当前交易日，没有归档就留空。`index_bars` 共用这一列，目前没有写入来源。历史上为空的前收盘可以用 [`previous_close()`](../query/python-api.md#previous-close) 按收盘价和复权因子推导，结果不写回这一列。
 
 ##### 北交所的成交量和成交额含大宗交易
 
@@ -636,6 +636,23 @@
 | data_version | string | 溯源 |
 | fetched_at | timestamp | 溯源 |
 
+#### etf_shares
+
+沪深 ETF 每日总份额，来自两家交易所的基金规模表，含上交所单列的交易型货币基金。沪市从 2012-01-04 起，深市从 2016-12-28 起。
+
+- **次日才能用**：这是当日清算后的数字，深交所的最终版要到下一个工作日早上才发布，所以每个交易日的份额由下一次日更补入。回测里请从下一个交易日起使用。沪深都发布最终版后才写入当天，不存深交所当晚的参考版。
+- **未复权**：份额拆分、合并会让数字跳变，不等于申购赎回。跳变出现在除权日的**前一个交易日**，价格则到除权日才调整，所以这一天的「份额 × 收盘价」会偏差一个拆分比例，算规模和净申购时要按 `corporate_actions` 的 `unit_split` 处理。
+- **照交易所原数保存**：个别小基金会出现某天翻倍、次日恢复的数字，个别日期也会缺几只基金（如 2025-05-19 深市少约 20 只），交易所就是这样发布的。
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| symbol | string |  |
+| trade_date | date | 份额所属交易日 |
+| total_shares | float64 | 总份额，份（上交所原表为万份，已换算） |
+| source | string | 溯源 |
+| data_version | string | 溯源 |
+| fetched_at | timestamp | 溯源 |
+
 #### northbound_holdings
 
 | 列 | 类型 | 说明 |
@@ -756,6 +773,8 @@ PIT 查询过滤 `announce_date <= as_of`。
 | fetched_at | timestamp | 溯源 |
 
 #### index_constituents
+
+每日取官网成分的指数：上证指数、上证 50、沪深 300、科创 50、中证 100、中证 500、中证 800、中证 1000（中证指数公司）和深证成指、创业板指（国证）。官网取不到时用东方财富的当日成分。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|
@@ -1227,7 +1246,9 @@ Tushare `namechange` 证券名称史，需在 `[sources.tushare]` 配置自己�
 
 #### limit_prices
 
-Tushare `stk_limit` 涨停价、跌停价，需在 `[sources.tushare]` 配置自己的 Tushare 令牌。每只股票每个交易日一行，2007-01-04 起。
+涨停价、跌停价，每只股票每个交易日一行。日更用湖里的日线按交易所规则推算（`source = derived`），不需要令牌：前收盘价 × 板块涨跌幅，含风险警示、未股改和新股规则。配了 Tushare 令牌时，`cne backfill limit_prices` 读 `stk_limit`，从 2007-01-04 起；没有令牌时从 2020-08-24 起推算。
+
+没有涨跌幅限制的日子沿用交易所的写法：涨停价是极大值（沪 99999.999、深 999999.999、京 99999.99），跌停价是 0.01（北交所为空）。包括新股上市初期（沪深 5 个交易日，北交所首日）和退市整理期首日。后者只能从成交价超出正常区间看出来。前收盘价不可靠的股票不写入。推算只覆盖当天有日线的股票。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|
@@ -1271,7 +1292,7 @@ Tushare `moneyflow` 自算口径的个股资金流，需在 `[sources.tushare]` 
 
 #### convertible_bonds
 
-Tushare `cb_basic` + `cb_issue` 可转债与可交换债条款，每只债一行；需在 `[sources.tushare]` 配置自己的 Tushare 令牌。定向发行的债没有公开发行信息和上市日。
+可转债条款，每只债一行，来自东方财富，不需要令牌。湖里已有的债只更新上市日、摘牌日、当前票面利率和转股价，其他字段只补空值；新发的债整行写入。东方财富不提供剩余规模、债券全称、暂停转股日、发行公告日和发行方式，也没有可交换债和定向发行的债；配了 Tushare 令牌时，`cne backfill convertible_bonds` 读 `cb_basic` + `cb_issue` 补齐这些。定向发行的债没有公开发行信息和上市日。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|
@@ -1284,7 +1305,7 @@ Tushare `cb_basic` + `cb_issue` 可转债与可交换债条款，每只债一行
 | par_value | float64 | 面值（元） |
 | issue_price | float64 | 发行价（元） |
 | issue_size | float64 | 发行规模（元） |
-| remaining_size | float64 | 剩余规模（元） |
+| remaining_size | float64 | 剩余规模（元）；只在 Tushare 回填时更新 |
 | term_years | float64 | 期限（年） |
 | coupon_rate | float64 | 当前票面利率（%） |
 | coupon_schedule | string | 分年票息条款，原文 |
@@ -1301,7 +1322,7 @@ Tushare `cb_basic` + `cb_issue` 可转债与可交换债条款，每只债一行
 | issue_method | string | 发行方式，原文 |
 | subscription_date | date | 网上申购日 |
 | holder_allotment_record_date | date | 老股东配售股权登记日 |
-| source | string | 溯源（tushare） |
+| source | string | 溯源（eastmoney、tushare） |
 | data_version | string | 溯源 |
 | fetched_at | timestamp | 溯源 |
 
@@ -1347,38 +1368,38 @@ Tushare `stk_holdertrade` 重要股东与高管增减持公告，2006 起；需�
 
 #### share_repurchases
 
-Tushare `repurchase` 回购进展公告，2005 起；需在 `[sources.tushare]` 配置自己的 Tushare 令牌。
+回购方案和进展公告。日更来自东方财富，不需要令牌。它对每个方案只保留最新状态，所以每个方案最多写预案、股东大会通过和最新一次进展三条；两次更新之间被覆盖的进展公告取不到。配了 Tushare 令牌时，`cne backfill share_repurchases` 读 `repurchase`，有 2005 年以来的逐条公告；东方财富的行不写入 Tushare 已覆盖的日期范围。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|
-| event_id | string | 全部字段的哈希 |
+| event_id | string | 事件标识。Tushare 行是全部字段的哈希，东方财富行是方案、阶段和公告日的哈希 |
 | symbol | string | 北交所旧代码记在 920 代码下 |
 | ann_date | date | 公告日，可用日期 |
-| progress_date | date | 进展截止日 |
+| progress_date | date | 进展截止日；东方财富行为空 |
 | stage | string | `plan`、`approved`、`in_progress`、`completed`、`stopped` |
-| expiry_date | date | 回购期限截止日 |
-| shares | float64 | 已回购（或计划）股数 |
-| amount | float64 | 已回购（或计划）金额（元） |
-| price_high | float64 | 回购价格上限（元/股） |
-| price_low | float64 | 回购价格下限（元/股） |
-| source | string | 溯源（tushare） |
+| expiry_date | date | 回购期限截止日；东方财富行为空 |
+| shares | float64 | 已回购（或计划）股数；东方财富的预案和股东大会通过两类为空 |
+| amount | float64 | 已回购（或计划，取上限）金额（元）；东方财富的股东大会通过一类为空 |
+| price_high | float64 | 回购价格上限；进展和完成公告为已成交的最高价（元/股） |
+| price_low | float64 | 回购价格下限；进展和完成公告为已成交的最低价（元/股） |
+| source | string | 溯源（eastmoney、tushare） |
 | data_version | string | 溯源 |
 | fetched_at | timestamp | 溯源 |
 
 #### pledge_stats
 
-Tushare `pledge_stat` 每周股权质押统计，2014-03-07 起；需在 `[sources.tushare]` 配置自己的 Tushare 令牌。源本身每周约有几十只股票重复出现，只留一行。
+中国结算每周股权质押统计，2014-03-07 起，来自东方财富，不需要令牌。配了 Tushare 令牌时，回填读 `pledge_stat`。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|
 | symbol | string | 北交所旧代码记在 920 代码下 |
-| end_date | date | 统计截止日（周五） |
+| end_date | date | 统计截止日，当周最后一个交易日 |
 | pledge_count | int64 | 质押笔数 |
 | unrestricted_pledged_shares | float64 | 无限售股质押数（股） |
 | restricted_pledged_shares | float64 | 限售股质押数（股） |
-| total_shares | float64 | 总股本（股） |
+| total_shares | float64 | 总股本（股）；东方财富行为空 |
 | pledge_ratio | float64 | 质押比例（%） |
-| source | string | 溯源（tushare） |
+| source | string | 溯源（eastmoney、tushare） |
 | data_version | string | 溯源 |
 | fetched_at | timestamp | 溯源 |
 
@@ -1474,7 +1495,7 @@ Tushare `fut_holding` 期货会员成交量与多空持仓排名，2010-01-04 �
 
 #### earnings_forecasts
 
-Tushare `forecast` 业绩预告，2004 起；需在 `[sources.tushare]` 配置自己的 Tushare 令牌。
+业绩预告中的归母净利润预测，来自东方财富，不需要令牌。配了 Tushare 令牌时，回填读 `forecast`，2004 起。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|
@@ -1482,15 +1503,15 @@ Tushare `forecast` 业绩预告，2004 起；需在 `[sources.tushare]` 配置�
 | ann_date | date | 公告日 |
 | period_end | date | 报告期末 |
 | forecast_type | string | `increase`（预增）/ `slight_increase`（略增）/ `continued_profit`（续盈）/ `turnaround`（扭亏）/ `decrease`（预减）/ `slight_decrease`（略减）/ `first_loss`（首亏）/ `continued_loss`（续亏）/ `loss_narrowed`（减亏）/ `loss_widened`（增亏）/ `uncertain`（不确定）/ `other`（其他） |
-| change_min_pct | float64 | 净利润变动幅度下限（%） |
-| change_max_pct | float64 | 净利润变动幅度上限（%） |
+| change_min_pct | float64 | 净利润变动幅度下限（%）；东方财富保留两位小数 |
+| change_max_pct | float64 | 净利润变动幅度上限（%）；东方财富保留两位小数 |
 | net_profit_min | float64 | 预计净利润下限（元） |
 | net_profit_max | float64 | 预计净利润上限（元） |
 | prior_net_profit | float64 | 上年同期归母净利润（元） |
-| first_ann_date | date | 首次公告日 |
+| first_ann_date | date | 首次公告日；东方财富行为空 |
 | summary | string | 业绩预告摘要 |
 | change_reason | string | 业绩变动原因 |
-| source | string | 溯源（tushare） |
+| source | string | 溯源（eastmoney、tushare） |
 | data_version | string | 溯源 |
 | fetched_at | timestamp | 溯源 |
 
@@ -1821,7 +1842,7 @@ Tushare `stk_rewards` 高管薪酬与持股；需在 `[sources.tushare]` 配置�
 
 盘中行情快照。**可选**，默认关闭（`[quote_snapshots].enabled = false`）。`cne realtime record` 在交易时段按间隔轮询配置的范围（自选股或全部 A 股），只记下与上一次相比有变化的行，先写到数据目录下的暂存区；下一次日更的 `quote_snapshots` step（组 `realtime`）发布已收盘的交易日。`cne schedule` 会在交易日自动启动录制。
 
-**补不回来**：行情源不回放快照，录制没跑的时段事后无法补抓。只有最近一个交易日算欠；一整天都没录到时记为 `lost`（附原因），`cne check` 不会报成待补，`cne sync` 也不会去追。这是行情源的 Level-1 快照（交易所约 3 秒一帧），不是逐笔成交。
+**补不回来**：行情源不回放快照，录制没跑的时段事后无法补抓。只有最近一个交易日算欠；一整天都没录到，或中途断了几段，都记为 `lost`（附原因和起止时间），`cne check` 会列出但不报成待补，`cne sync` 也不会去追。这是行情源的 Level-1 快照（交易所约 3 秒一帧），不是逐笔成交。
 
 | 列 | 类型 | 说明 |
 |--------|------|-------|

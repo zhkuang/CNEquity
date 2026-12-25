@@ -22,7 +22,6 @@ from cnequity.domain.datasets import (
 from cnequity.domain.frames import with_columns_unless_blank
 from cnequity.domain.market_time import last_closed_session, live_feed_ends, shanghai_today
 from cnequity.domain.schemas import data_version_for, with_provenance
-from cnequity.domain.symbols import is_subscription_placeholder
 from cnequity.orchestrator.outcomes import (
     CapabilityLimitError,
     SourcePayloadError,
@@ -38,6 +37,7 @@ from cnequity.storage.instrument_catalog import load_curated_instruments as load
 from cnequity.storage.instrument_catalog import (
     load_curated_trading_status as load_curated_trading_status,
 )
+from cnequity.storage.instruments import without_subscription_placeholders
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +56,19 @@ CALENDAR_DATE_DATASETS = calendar_scope_datasets()
 
 class SnapshotBackfillError(CapabilityLimitError):
     """Raised when backfill is requested for a snapshot-only dataset."""
+
+
+def require_source(config: Config, dataset: str, source: str = "eastmoney") -> None:
+    if not config.sources.get(source, True):
+        raise SourceUnavailableError(f"{dataset}: {source} source disabled in config")
+
+
+def add_findings(result: dict, *findings: dict) -> dict:
+    """*result* with *findings* added to those it already reports."""
+    if findings:
+        updates = result.setdefault("context_updates", {})
+        updates["audit_findings"] = [*(updates.get("audit_findings") or []), *findings]
+    return result
 
 
 def write_simple(
@@ -260,19 +273,6 @@ def _load_staged_instruments(config: Config) -> pl.DataFrame | None:
 
     frame = pl.concat([pl.read_parquet(path) for path in files], how="diagonal_relaxed")
     return dedupe_by_primary_key(frame, "instruments")
-
-
-def _without_subscription_placeholders(frame: pl.DataFrame) -> pl.DataFrame:
-    """Keep transport-level subscription stubs out of downstream universes."""
-    if frame.is_empty():
-        return frame
-    names = frame["name"].to_list() if "name" in frame.columns else [None] * frame.height
-    symbols = frame["symbol"].to_list() if "symbol" in frame.columns else [None] * frame.height
-    keep = [
-        not is_subscription_placeholder(name, symbol)
-        for name, symbol in zip(names, symbols, strict=True)
-    ]
-    return frame.filter(pl.Series(keep))
 
 
 def walks_calendar_days(dataset: str) -> bool:
@@ -763,13 +763,13 @@ def load_symbols(config: Config) -> list[str]:
     """Universe symbols: curated and staged instruments (see above), else the source."""
     frame = _known_instruments(config)
     if frame is not None:
-        return _without_subscription_placeholders(frame)["symbol"].drop_nulls().to_list()
+        return without_subscription_placeholders(frame)["symbol"].drop_nulls().to_list()
     df = fetch_instruments(
         rate_limit=config.tdx_rate_limit_spec(),
         allow_mock=config.tdx_allow_mock,
         config=config,
     )
-    df = _without_subscription_placeholders(df)
+    df = without_subscription_placeholders(df)
     return df["symbol"].to_list()
 
 
@@ -790,7 +790,7 @@ def instrument_metadata(config: Config) -> pl.DataFrame:
         return empty
     # Routing precedes compaction of today's instruments. Use the same
     # published evidence here so the first recovery run can fetch the bars.
-    frame = reconcile_beijing_delistings(config, _without_subscription_placeholders(known))
+    frame = reconcile_beijing_delistings(config, without_subscription_placeholders(known))
     if "symbol" not in frame.columns:
         return empty
     columns = [
@@ -1352,9 +1352,7 @@ def walk_day_backfill(
         result["status"] = "warning"
         result["coverage_status"] = "partial"
         result["reason_code"] = "source_scope_incomplete"
-        result.setdefault("context_updates", {}).setdefault("audit_findings", []).append(
-            _fetch_failed_day_finding(dataset, failed_days)
-        )
+        add_findings(result, _fetch_failed_day_finding(dataset, failed_days))
     if deferred_days:
         result.update(
             status="warning", coverage_status="partial", reason_code="source_cooling_down"
@@ -1363,15 +1361,13 @@ def walk_day_backfill(
         from cnequity.quality.planned_coverage import answer_finding
 
         # Confirmed empty days go to the ledger, so the next backfill skips them.
-        result.setdefault("context_updates", {}).setdefault("audit_findings", []).append(
-            answer_finding(dataset, empty_days, datetime.now(UTC))
-        )
+        add_findings(result, answer_finding(dataset, empty_days, datetime.now(UTC)))
     from cnequity.quality.planned_coverage import clean_answer
 
     # A day an earlier answer left partial, fetched whole now, is settled.
     settled = clean_answer(config, dataset, fetched_rows, datetime.now(UTC))
     if settled is not None:
-        result.setdefault("context_updates", {}).setdefault("audit_findings", []).append(settled)
+        add_findings(result, settled)
     return result
 
 

@@ -34,7 +34,7 @@ cne contract diff old-contract.json dataset-contract.json
 |---|---|---|---|---|---|
 | instruments | core | tdx_protocol | by_date | baostock | — |
 | name_history | extended | tushare | by_date | — | — |
-| convertible_bonds | best_effort | tushare | by_date | — | — |
+| convertible_bonds | extended | eastmoney | by_date | — | — |
 | convertible_bond_coupons | best_effort | tushare | by_date | — | — |
 | executives | best_effort | tushare | by_date | — | 1990-01-01 |
 | etf_profiles | extended | exchange | snapshot_only | — | — |
@@ -46,7 +46,7 @@ cne contract diff old-contract.json dataset-contract.json
 | 数据集 | 支持 | 主来源 | 历史类型 | 回填来源 | 目录请求边界 |
 |---|---|---|---|---|---|
 | convertible_bond_bars | best_effort | tushare | by_date | — | 2004-01-02 |
-| limit_prices | best_effort | tushare | by_date | — | 2007-01-04 |
+| limit_prices | extended | derived | by_date | — | 2007-01-04 |
 | daily_bars | core | tdx_protocol | by_date | — | — |
 | index_bars | core | tdx_protocol | by_date | — | — |
 | minute_bars | optional | tdx_protocol | by_date | — | 95 个交易日 |
@@ -66,8 +66,8 @@ cne contract diff old-contract.json dataset-contract.json
 | 数据集 | 支持 | 主来源 | 历史类型 | 回填来源 | 目录请求边界 |
 |---|---|---|---|---|---|
 | holder_trades | best_effort | tushare | by_date | — | 2006-01-01 |
-| share_repurchases | best_effort | tushare | by_date | — | 2005-01-01 |
-| earnings_forecasts | best_effort | tushare | by_date | — | 2004-01-01 |
+| share_repurchases | extended | eastmoney | by_date | — | 2005-01-01 |
+| earnings_forecasts | extended | eastmoney | by_date | — | 2004-01-01 |
 | investor_visits | best_effort | tushare | by_date | — | 2021-08-01 |
 | convertible_bond_calls | best_effort | tushare | by_date | — | — |
 | convertible_bond_conversions | best_effort | tushare | by_date | — | 2000-01-01 |
@@ -104,6 +104,7 @@ cne contract diff old-contract.json dataset-contract.json
 | fund_flow_ths_tushare | best_effort | tushare | by_date | — | 2024-10-01 |
 | fund_flow | best_effort | eastmoney | snapshot_only | tushare (API key) | 2023-09-11 |
 | margin_trading | extended | exchange | by_date | — | 2010-03-31 |
+| etf_shares | extended | exchange | by_date | — | 2012-01-04 |
 | northbound_holdings | best_effort | eastmoney | by_date | — | — |
 | northbound_flows | best_effort | eastmoney | by_date | — | 2014-11-17 至 2024-08-16（来源已停更） |
 | dragon_tiger | extended | eastmoney | by_date | — | — |
@@ -149,7 +150,7 @@ cne contract diff old-contract.json dataset-contract.json
 
 | 数据集 | 支持 | 主来源 | 历史类型 | 回填来源 | 目录请求边界 |
 |---|---|---|---|---|---|
-| pledge_stats | best_effort | tushare | by_date | — | 2014-03-07 |
+| pledge_stats | extended | eastmoney | by_date | — | 2014-03-07 |
 | share_unlock_schedule | extended | eastmoney | snapshot_with_backfill | eastmoney | — |
 | regulatory_events | extended | cninfo | by_date | — | — |
 

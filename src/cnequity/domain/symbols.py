@@ -31,11 +31,19 @@ CDR_PREFIXES = ("689",)
 # and TDX answered with a NAV series: 436,533 rows in `daily_bars` carrying a
 # close but zero volume and zero turnover on every single one, against 95-99%
 # non-zero volume for every genuine prefix beside it.
-SH_LOF_PREFIXES = ("501", "502")
+SH_LOF_PREFIXES = ("501", "502", "506")
+
+# Listed REITs. They trade and distribute like the funds above and are typed
+# ``etf`` with them.
+REIT_PREFIXES = {"SH": ("508",), "SZ": ("180", "181")}
+
+# Funds whose trading codes may end in any digit.
+_SH_ANY_ENDING = SH_LOF_PREFIXES + REIT_PREFIXES["SH"]
 
 ETF_PREFIXES = {
     "SH": (
         *SH_LOF_PREFIXES,
+        *REIT_PREFIXES["SH"],
         "510",
         "511",
         "512",
@@ -47,10 +55,11 @@ ETF_PREFIXES = {
         "518",
         "52",
         "53",
+        "551",
         "56",
         "58",
     ),
-    "SZ": ("15", "16"),
+    "SZ": ("15", "16", *REIT_PREFIXES["SZ"]),
 }
 
 # Temporary ETF subscription / allotment placeholders that TDX lists as if they
@@ -317,7 +326,7 @@ def is_cdr_symbol(code: str, exchange: str) -> bool:
 
 
 def is_etf_symbol(code: str, exchange: str) -> bool:
-    """Whether *code* is an exchange-traded fund / LOF on SH/SZ."""
+    """Whether *code* is an exchange-traded fund, LOF or REIT on SH/SZ."""
     if not isinstance(code, str) or len(code) != 6 or not code.isdigit():
         return False
     prefixes = ETF_PREFIXES.get(exchange.upper(), ())
@@ -326,8 +335,14 @@ def is_etf_symbol(code: str, exchange: str) -> bool:
     # SSE ETF secondary-market codes end in 0. Codes ending in 1 and 3
     # identify creation/redemption and subscription respectively, even when
     # TDX gives them the fund's normal name and a padded quote series.
-    # This rule does not apply to Shanghai LOFs or Shenzhen ETF/LOF codes.
-    return exchange.upper() != "SH" or code.startswith(SH_LOF_PREFIXES) or code.endswith("0")
+    # This rule does not apply to Shanghai LOFs and REITs or to Shenzhen funds.
+    return exchange.upper() != "SH" or code.startswith(_SH_ANY_ENDING) or code.endswith("0")
+
+
+def is_reit_symbol(symbol: str) -> bool:
+    """Whether *symbol* is a listed REIT."""
+    code, _, exchange = symbol.partition(".")
+    return code.startswith(REIT_PREFIXES.get(exchange, ())) and is_etf_symbol(code, exchange)
 
 
 def is_subscription_placeholder(name: str | None, symbol: str | None = None) -> bool:
@@ -343,7 +358,7 @@ def is_subscription_placeholder(name: str | None, symbol: str | None = None) -> 
                 and len(info.code) == 6
                 and info.code.isdigit()
                 and info.code.startswith(ETF_PREFIXES["SH"])
-                and not info.code.startswith(SH_LOF_PREFIXES)
+                and not info.code.startswith(_SH_ANY_ENDING)
                 and info.code.endswith(("1", "3"))
             ):
                 return True

@@ -25,7 +25,7 @@ INVENTORY = [
     ("trading_status", True, True, date(2024, 6, 3)),  # stale
     ("northbound_flows", True, True, date(2024, 8, 16)),  # retired
     ("instruments", False, False, None),  # empty
-    ("limit_prices", True, True, date(2024, 6, 3)),  # n/a: optional Tushare backfill
+    ("chip_distribution", True, True, date(2024, 6, 3)),  # n/a: optional Tushare backfill
     ("financial_statement_items", True, False, None),  # n/a: no daily watermark
 ]
 
@@ -98,7 +98,7 @@ def test_the_cli_and_the_dashboard_give_every_dataset_the_same_label(config, lak
         "trading_status": "stale",
         "northbound_flows": "retired",
         "instruments": "empty",
-        "limit_prices": "n/a",
+        "chip_distribution": "n/a",
         "financial_statement_items": "n/a",
     }
     assert cli_labels["trading_status"] == "STALE"
@@ -113,6 +113,22 @@ def test_a_sample_lake_is_labelled_sample_in_both(config, lake):
     assert cli_labels == dashboard
     assert dashboard["trading_status"] == "sample"
     assert dashboard["instruments"] == "n/a"
+
+
+def test_a_source_this_lake_calls_gone_is_retired_once_its_rows_stop(config, lake):
+    from cnequity.quality.freshness import dataset_freshness
+
+    _path, cfg = lake()
+    ended = date(2024, 6, 3)
+    cfg.history_until = {"trading_status": ended}
+
+    def label(mark):
+        row = {"dataset": "trading_status", "has_data": True, "watermarked": True}
+        return dataset_freshness(cfg, {**row, "watermark": mark, "coverage_end": mark}, ANCHOR)
+
+    assert label(ended) == "retired"
+    assert label(ANCHOR) == "fresh"  # rows still arrive
+    assert label(date(2024, 5, 6)) == "stale"  # it holds less than it said
 
 
 def test_health_counts_a_retired_source_in_its_own_bucket(config, lake):

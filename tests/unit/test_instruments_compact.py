@@ -551,7 +551,10 @@ def test_tdx_instrument_frame_marks_etf_asset_type():
 
     sh_out = _filter_instrument_frame(
         pl.DataFrame(
-            {"code": ["600519", "510300", "588000"], "name": ["Moutai", "HS300", "STAR50"]}
+            {
+                "code": ["600519", "510300", "588000", "551000", "551001", "506001", "508001"],
+                "name": ["Moutai", "HS300", "STAR50", "BondETF", "BondETF", "StarLOF", "REIT"],
+            }
         ),
         "SH",
     )
@@ -565,6 +568,9 @@ def test_tdx_instrument_frame_marks_etf_asset_type():
         "600519.SH": "stock",
         "510300.SH": "etf",
         "588000.SH": "etf",
+        "551000.SH": "etf",
+        "506001.SH": "etf",
+        "508001.SH": "etf",
     }
     assert sz_types == {"000001.SZ": "stock", "159915.SZ": "etf"}
 
@@ -769,11 +775,11 @@ def test_existing_normal_named_etf_auxiliary_codes_do_not_enter_capture_scope(tm
     frame = pl.DataFrame(rows)
     frame.write_parquet(root / "part-merged.parquet")
     assert set(load_symbols(cfg)) == {"530060.SH", "159915.SZ"}
-    from cnequity.storage.instruments import _strip_subscription_placeholders
+    from cnequity.storage.instruments import without_subscription_placeholders
 
     # Remove existing stubs before lifecycle comparison, so absence from the
     # next vendor roster cannot manufacture a delisting event for them.
-    assert set(_strip_subscription_placeholders(frame)["symbol"]) == {"530060.SH", "159915.SZ"}
+    assert set(without_subscription_placeholders(frame)["symbol"]) == {"530060.SH", "159915.SZ"}
 
 
 def test_inferred_delist_date_is_the_last_bar_before_the_first_absence(tmp_path):

@@ -10,10 +10,10 @@ import uuid
 from datetime import date, timedelta
 
 from cnequity.config import Config
-from cnequity.orchestrator.outcomes import SourceUnavailableError
 from cnequity.orchestrator.registry import register_step
 from cnequity.query.parquet_scan import has_dataset, scan_dataset
 from cnequity.run_scope import backfill_of, run_flags_of
+from cnequity.steps.common import require_source
 from cnequity.steps.http_common import write_fetched
 
 # Board kline history depth for `cne backfill sector_bars` (~1y+ slack).
@@ -42,8 +42,7 @@ def step_sector_bars(config: Config, trade_date: date, run_id: str, context: dic
 
     endpoint = backfill_of(config).end or trade_date
     _reject_unfinished_daily_bar_window(config, endpoint)
-    if not config.sources.get("ths", True):
-        raise SourceUnavailableError("sector_bars: ths source disabled in config")
+    require_source(config, "sector_bars", "ths")
     if backfill_of(config).active:
         return _backfill_sector_bars(config, trade_date, run_id)
     return _sweep_sector_bars(
@@ -123,6 +122,7 @@ def _sweep_sector_bars(
     swept: set[str] = set()
     written = {"rows_read": 0, "rows_written": 0}
     batches = 0
+    newest: dict[str, date] = {}
     # A retry of this run sweeps again into the same staging directory; a
     # per-attempt token keeps it from replacing batches it skipped as done.
     attempt = uuid.uuid4().hex[:8]
@@ -141,6 +141,9 @@ def _sweep_sector_bars(
             written["rows_read"] += out["rows_read"]
             written["rows_written"] += out["rows_written"]
             batches += 1
+            for row in rows:
+                code, day = row["sector_code"], row["trade_date"]
+                newest[code] = max(day, newest.get(code, day))
         # Named only after the rows are durable; compact records them once
         # it has published this run, and a board with no rows along with them.
         if mark_completed:
@@ -179,6 +182,20 @@ def _sweep_sector_bars(
                 "message": (
                     f"同花顺 lists {len(retired)} board(s) with no bars at all "
                     f"({', '.join(sorted(retired))}); bars already in the lake are kept."
+                ),
+            }
+        )
+    tip = max(newest.values(), default=None)
+    behind = sorted(code for code, day in newest.items() if day != tip)
+    if behind:
+        findings.append(
+            {
+                "dataset": "sector_bars",
+                "severity": "warning",
+                "check": "sector_bars_behind",
+                "message": (
+                    f"{len(behind)}/{len(newest)} board(s) have no bar for {tip}, the newest "
+                    f"session the others hold: {', '.join(behind[:10])}"
                 ),
             }
         )

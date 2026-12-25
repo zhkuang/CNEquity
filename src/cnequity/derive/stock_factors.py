@@ -7,6 +7,7 @@ from datetime import date, timedelta
 
 import polars as pl
 
+from cnequity.derive.factor_cache import load_caches
 from cnequity.domain.action_sessions import effective_session
 from cnequity.query.parquet_scan import has_dataset, scan_dataset
 
@@ -214,6 +215,7 @@ def stock_event_series(
     if series.is_empty() or terms.is_empty():
         return series, []
     dates = series["trade_date"].to_list()
+    date_index = {d: i for i, d in enumerate(dates)}
     previous = dict(zip(dates[1:], dates[:-1], strict=True))
     levels = dict(series.iter_rows())
     events = effective_session(
@@ -367,7 +369,7 @@ def stock_event_series(
             continue
         # A nearby matching vendor step can be a date offset. Without stronger
         # date evidence, adding a second step would count the event twice.
-        index = dates.index(day)
+        index = date_index[day]
         neighbors = dates[max(1, index - 2) : min(len(dates), index + 3)]
         if any(
             neighbor != day
@@ -380,12 +382,18 @@ def stock_event_series(
             continue
         adjustments[day] = expected / actual
         findings.append({**detail, "correction": adjustments[day]})
-    scale = 1.0
-    rebuilt = []
-    for day, factor in series.iter_rows():
-        scale *= adjustments.get(day, 1.0)
-        rebuilt.append(factor * scale)
-    return series.with_columns(pl.Series("factor", rebuilt)), findings
+    if not adjustments:
+        return series, findings
+    adj_df = pl.DataFrame(
+        {"trade_date": list(adjustments.keys()), "_adj": list(adjustments.values())},
+        schema={"trade_date": pl.Date, "_adj": pl.Float64},
+    )
+    rebuilt = (
+        series.join(adj_df, on="trade_date", how="left")
+        .with_columns((pl.col("factor") * pl.col("_adj").fill_null(1.0).cum_prod()).alias("factor"))
+        .drop("_adj")
+    )
+    return rebuilt, findings
 
 
 def _by_symbol(frame: pl.DataFrame) -> dict[str, pl.DataFrame]:
@@ -474,10 +482,10 @@ def apply_stock_event_factors(
 
     if out.is_empty():
         return out, []
-    scope = out.filter(
-        (pl.col("adjust_type") == "hfq")
-        & pl.col("symbol").map_elements(baostock_factor_symbol, return_dtype=pl.Boolean)
-    )
+    eligible = [s for s in out["symbol"].unique().to_list() if baostock_factor_symbol(s)]
+    if not eligible:
+        return out, []
+    scope = out.filter((pl.col("adjust_type") == "hfq") & pl.col("symbol").is_in(eligible))
     if scope.is_empty():
         return out, []
     symbols = scope["symbol"].unique().sort().to_list()
@@ -541,20 +549,18 @@ def apply_stock_event_factors(
     bars_by = _by_symbol(bars)
     terms_by = _by_symbol(terms)
     counts_by = _by_symbol(share_counts)
+    originals = _by_symbol(load_caches(config, symbols))
     peer_by = (
         _by_symbol(peer.select("symbol", "trade_date", "factor")) if not peer.is_empty() else {}
     )
     for symbol in symbols:
         rows = scope_by.get(symbol, scope.clear())
-        original = (
-            config.meta_root / "adj_factors_cache" / f"{symbol.replace('.', '_')}_hfq.parquet"
-        )
         published = stored_by.get(symbol, stored.clear())
         sources = set(published["source"].drop_nulls()) if "source" in published.columns else set()
         if sources and not sources.issubset({"sina", SOURCE}):
             continue
-        if original.exists():
-            raw = pl.read_parquet(original).select("trade_date", "factor")
+        if symbol in originals:
+            raw = originals[symbol].select("trade_date", "factor")
         elif sources == {"sina"}:
             raw = published.select("trade_date", "factor")
         else:
@@ -725,40 +731,49 @@ def _continue_unchanged(config, scope, terms, symbols, read_context):
         ].to_list()
     )
     rebuild = set(symbols) - ((traded & same_week) - eventful)
-    replacements = []
-    continued = sorted((traded & same_week) - eventful)
-    for tip in tips.filter(pl.col("symbol").is_in(continued)).iter_rows(named=True):
-        symbol = tip["symbol"]
-        if tip["source"] != SOURCE:
-            continue
-        original = (
-            config.meta_root / "adj_factors_cache" / f"{symbol.replace('.', '_')}_hfq.parquet"
+    # Only a tip this module wrote carries a correction forward.
+    tips = tips.filter(
+        pl.col("symbol").is_in((traded & same_week) - eventful) & (pl.col("source") == SOURCE)
+    )
+    vendor = (
+        load_caches(config, tips["symbol"].to_list())
+        .rename({"factor": "_vendor_level"})
+        .sort("symbol", "trade_date")
+    )
+
+    def vendor_level(rows: pl.DataFrame) -> pl.DataFrame:
+        return rows.sort("symbol", "trade_date").join_asof(
+            vendor, on="trade_date", by="symbol", strategy="backward", check_sortedness=False
         )
-        if not original.exists():
-            rebuild.add(symbol)
-            continue
-        vendor = pl.read_parquet(original).select("trade_date", "factor").sort("trade_date")
-        rows = scope.filter(pl.col("symbol") == symbol).sort("trade_date")
-        at = pl.concat(
-            [pl.DataFrame({"trade_date": [tip["trade_date"]]}), rows.select("trade_date")]
-        ).join_asof(vendor, on="trade_date", strategy="backward")
-        base = at["factor"][0]
-        if base is None or not base > 0 or at["factor"][1:].is_null().any():
-            rebuild.add(symbol)
-            continue
-        continued = rows.select(
-            "symbol", "trade_date", "adjust_type", pl.col("factor").alias("_original")
-        ).with_columns(
+
+    bases = vendor_level(tips.select("symbol", "trade_date", pl.col("factor").alias("_tip")))
+    rows = vendor_level(
+        scope.select("symbol", "trade_date", "adjust_type", pl.col("factor").alias("_original"))
+    ).join(
+        bases.select("symbol", "_tip", pl.col("_vendor_level").alias("_base")),
+        on="symbol",
+    )
+    # Without the vendor's own level at the tip and on every new session there
+    # is nothing to continue from.
+    unknown = rows.filter(
+        ~(pl.col("_base") > 0).fill_null(False) | pl.col("_vendor_level").is_null()
+    )["symbol"]
+    rebuild |= set(unknown)
+    replacements = [
+        rows.filter(~pl.col("symbol").is_in(unknown.unique().to_list()))
+        .select(
+            "symbol",
+            "trade_date",
+            "adjust_type",
             # The vendor's own unchanged level keeps the stored one exactly:
             # ``tip * x / x`` can land one ulp away and would read as a step.
-            pl.when(at["factor"][1:] == base)
-            .then(pl.lit(tip["factor"]))
-            .otherwise(tip["factor"] * (at["factor"][1:] / base))
-            .alias("_stock_factor")
+            pl.when(pl.col("_vendor_level") == pl.col("_base"))
+            .then(pl.col("_tip"))
+            .otherwise(pl.col("_tip") * (pl.col("_vendor_level") / pl.col("_base")))
+            .alias("_stock_factor"),
+            "_original",
         )
-        replacements.append(
-            continued.filter(
-                (pl.col("_stock_factor") / pl.col("_original") - 1.0).abs() > 1e-12
-            ).drop("_original")
-        )
+        .filter((pl.col("_stock_factor") / pl.col("_original") - 1.0).abs() > 1e-12)
+        .drop("_original")
+    ]
     return sorted(rebuild), replacements

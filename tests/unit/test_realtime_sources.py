@@ -7,6 +7,7 @@ ETF (price scale 1/1000), a Beijing stock (not on TDX) and a delisted code.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -60,6 +61,7 @@ def test_assets_and_volume_units():
     ]
     assert asset("920002.BJ") == "stock" and asset("899050.BJ") == "index"
     assert asset("113001.SH") == "convertible_bond" and asset("127045.SZ") == "convertible_bond"
+    assert asset("551000.SH") == "fund" and shares("551000.SH", 3) == 300
     assert asset("019547.SH") == "bond" and asset("not-a-symbol") is None
     assert shares("600519.SH", 33470) == 3347000
     assert shares("000300.SH", 139700159) == 139700159
@@ -200,6 +202,16 @@ def test_the_sources_build_without_connecting_and_refuse_an_unknown_name():
         QuoteSources(None, names=("tdx_protocol", "nope"))
 
 
+def test_requests_overlap_up_to_the_lakes_cap_or_the_default_with_no_lake(config):
+    def caps(cfg):
+        with QuoteSources(cfg) as built:
+            return {name: policy.concurrency for name, policy in built.fetcher.policies.items()}
+
+    assert caps(None) == {"tencent": 2, "sina": 2, "tdx_protocol": 16}
+    narrowed = replace(config, source_concurrency={"tencent": 1, "tdx_protocol": 3})
+    assert caps(narrowed) == {"tencent": 1, "sina": 2, "tdx_protocol": 3}
+
+
 BONDS = ["111012.SH", "127045.SZ", "113052.SH", "123001.SZ"]
 
 
@@ -230,3 +242,14 @@ def test_convertible_bonds_agree_across_sources_in_zhang(source, fixture):
     if source.name == "tencent":
         assert (fuxin["limit_up"], fuxin["limit_down"]) == (926.592, 617.728)
         assert fuxin["turnover_rate"] is None and fuxin["total_mcap"] is None
+
+
+def test_tencent_gives_the_speed_and_leaves_it_out_of_a_short_line():
+    """Field 80, the last minutes' change; a line cut before it is still a quote."""
+    body = TENCENT_BODY.decode("gb18030")
+    line = next(row for row in body.splitlines() if row.startswith("v_sh600519"))
+    fields = line.split("~")
+    row = by_symbol(parsed(TencentQuoteSource(), OTHERS, TENCENT_BODY))["600519.SH"]
+    assert row["speed"] == float(fields[80])
+    short = ("~".join(fields[:60]) + '";').encode("gb18030")
+    assert parsed(TencentQuoteSource(), ["600519.SH"], short)["speed"].to_list() == [None]

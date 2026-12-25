@@ -205,7 +205,8 @@ def get_security_type(market, code):
         if code_head in ["39"]:
             return "SZ_INDEX"
 
-        if code_head in ["15", "16"]:
+        # 18 (REITs) checked 2026-12-27: TDX lists them with 3 decimals.
+        if code_head in ["15", "16", "18"]:
             return "SZ_FUND"
 
         if code_head in ["10", "11", "12", "13", "14"]:
@@ -222,7 +223,8 @@ def get_security_type(market, code):
             return "SH_INDEX"
 
         # 52, 53, 56 and 58 checked 2026-12-24: 512 quotes at 0.001 equalled the K-line.
-        if code_head in ["50", "51", "52", "53", "56", "58"]:
+        # 55 (the 551xxx bond ETFs) checked 2026-12-26: TDX lists them with 3 decimals.
+        if code_head in ["50", "51", "52", "53", "55", "56", "58"]:
             return "SH_FUND"
 
         if code_head in ["01", "10", "11", "12", "13", "14", "20"]:
@@ -241,26 +243,3 @@ def dump(buf):
         pprint(hexdump(buf))
     except ImportError:
         pprint(buf)
-
-
-def time_frame(current_time=None):
-    """
-    判断时间是否在交易时间段内
-    :param current_time: 要检查的时间, 如果空则默认当前时间
-    :return: 在交易时间段内返回 True， 否则返回 False
-    """
-    current_time = current_time or datetime.now()
-
-    start_time = datetime.strptime(str(current_time.date()) + "9:30", "%Y-%m-%d%H:%M")
-    end_time = datetime.strptime(str(current_time.date()) + "11:30", "%Y-%m-%d%H:%M")
-
-    if start_time < current_time < end_time:
-        return True
-
-    start_time = datetime.strptime(str(current_time.date()) + "13:00", "%Y-%m-%d%H:%M")
-    end_time = datetime.strptime(str(current_time.date()) + "15:00", "%Y-%m-%d%H:%M")
-
-    if start_time < current_time < end_time:
-        return True
-
-    return False

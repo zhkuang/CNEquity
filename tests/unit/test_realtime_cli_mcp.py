@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import date, datetime
 
 import polars as pl
@@ -16,6 +17,7 @@ from cnequity.domain.market_time import SHANGHAI_TZ
 from cnequity.mcp_server import realtime as mcp_realtime
 from cnequity.mcp_server.tools import ToolError
 from cnequity.realtime.minutes import merge_minutes
+from cnequity.realtime.price_moves import WindowNotFilled
 from equitylake_core.realtime import (
     RealtimeReceipt,
     RealtimeResult,
@@ -99,6 +101,33 @@ class FakeClient:
 
     def ticks_with_receipt(self, symbol, **kwargs):
         return self._give("ticks", symbol=symbol, **kwargs)
+
+    def sectors_with_receipt(self, kind, **kwargs):
+        return self._give("sectors", kind=kind, **kwargs)
+
+    def limit_pool_with_receipt(self, state, **kwargs):
+        return self._give("limit_pool", state=state, **kwargs)
+
+    def futures_intraday_with_receipt(self, symbol, **kwargs):
+        return self._give("futures_intraday", symbol=symbol, **kwargs)
+
+    def options_quote_with_receipt(self, symbols, **kwargs):
+        return self._give("options_quote", symbols=list(symbols), **kwargs)
+
+    def option_chain_with_receipt(self, underlying, expiry=None):
+        return self._give("option_chain", underlying=underlying, expiry=expiry)
+
+    def movers_with_receipt(self, window, **kwargs):
+        given = self._give("movers", window=window, **kwargs)
+        if window != 300 and not kwargs.get("wait"):
+            raise WindowNotFilled(window, 42)
+        return given
+
+    def watch_with_receipt(self, symbols, **kwargs):
+        yield self._give("watch", symbols=list(symbols), **kwargs)
+
+    def futures_watch_with_receipt(self, symbols, **kwargs):
+        yield self._give("futures_watch", symbols=list(symbols), **kwargs)
 
     def futures_quote_with_receipt(self, symbols, **kwargs):
         return self._give("futures_quote", symbols=list(symbols), **kwargs)
@@ -425,6 +454,10 @@ def test_mcp_lists_every_realtime_tool():
         "get_intraday",
         "get_ticks",
         "get_futures_quote",
+        "get_options",
+        "get_sectors",
+        "get_limit_pool",
+        "get_movers",
     ):
         assert HANDLERS[name] is getattr(mcp_realtime, name)
 
@@ -537,10 +570,10 @@ def test_cli_exchange_board_is_a_futures_board(fake):
     assert fake.calls[-1][0] == "futures_market" and fake.calls[-1][1]["board"] == "all"
 
 
-@pytest.mark.parametrize("args", [("rb2705", "--intraday"), ("rb2705", "--source", "tencent")])
-def test_cli_futures_take_quotes_only(fake, args):
+@pytest.mark.parametrize("args", [("rb2705", "--ticks"), ("rb2705", "--source", "tencent")])
+def test_cli_futures_have_no_trades(fake, args):
     out = run(*args)
-    assert out.exit_code != 0 and "futures take quotes only" in out.output
+    assert out.exit_code != 0 and "futures have no trades" in out.output
     assert fake.calls == []
 
 
@@ -573,3 +606,297 @@ def test_serve_futures(served, fake):
     body = served.get("/api/realtime/futures", params={"board": "dce", "top": 3}).json()
     assert body["board"] == "dce"
     assert served.get("/api/realtime/futures").status_code == 400
+
+
+# --- sectors and the limit pool ------------------------------------------------
+
+
+def sectors() -> RealtimeResult:
+    row = {name: None for name in mcp_realtime.SECTOR_COLUMNS}
+    row |= {"code": "801780", "name": "银行", "pct_change": 0.75, "amount": 27432090000.4}
+    row["est_main_net_inflow"] = -731185500.0
+    receipt = replace(result([], []).receipt, warnings=("1 of 3 boards moved",))
+    return RealtimeResult(pl.DataFrame([{**row, "source": "tencent"}]), receipt)
+
+
+def pool() -> RealtimeResult:
+    row = {name: None for name in mcp_realtime.POOL_COLUMNS}
+    rows = [
+        {**row, "symbol": f"60000{i}.SH", "state": state, "source": "tencent"}
+        for i, state in enumerate(("up", "up", "broken"))
+    ]
+    return RealtimeResult(pl.DataFrame(rows), result([], []).receipt)
+
+
+def test_cli_ranks_sectors_and_says_what_the_ranking_misses(fake):
+    fake.answer = sectors()
+    out = run("--sectors", "concept", "--asc", "--top", "5")
+    assert out.exit_code == 0, out.output
+    assert fake.calls == [
+        ("sectors", {"kind": "concept", "sort": "pct_change", "descending": False, "top": 5})
+    ]
+    assert "27,432,090,000" in out.output and "银行" in out.output
+    assert "1 of 3 boards moved" in out.output
+
+
+def test_cli_lists_the_limit_pool(fake):
+    fake.answer = pool()
+    out = run("--limit-pool", "all", "--board", "main", "--sort", "symbol", "--format", "csv")
+    assert out.exit_code == 0, out.output
+    assert fake.calls == [("limit_pool", {"state": "all", "board": "main"})]
+    assert out.stdout.splitlines()[1].startswith("600002.SH")
+    assert len(run("--limit-pool", "up", "--top", "1", "--format", "csv").stdout.splitlines()) == 2
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("600519", "--limit-pool", "up"),
+        ("--sectors", "industry", "--limit-pool", "up"),
+        ("--sectors", "industry", "--board", "star"),
+        ("--limit-pool", "up", "--watch", "3"),
+        ("--limit-pool", "up", "--board", "etf"),
+        ("--limit-pool", "up", "--source", "sina"),
+    ],
+)
+def test_cli_sectors_and_pool_stand_alone(fake, args):
+    assert run(*args).exit_code == 2
+    assert fake.calls == []
+
+
+def test_mcp_sectors_and_limit_pool(fake):
+    fake.answer = sectors()
+    body = mcp_realtime.get_sectors(object(), kind="industry_l2", sort="amount", top=999)
+    assert fake.calls[-1] == (
+        "sectors",
+        {"kind": "industry_l2", "sort": "amount", "descending": True, "top": 200},
+    )
+    assert body["kind"] == "industry_l2" and body["notes"] == ["1 of 3 boards moved"]
+    fake.answer = pool()
+    body = mcp_realtime.get_limit_pool(object(), state="all", top=1)
+    assert fake.calls[-1] == ("limit_pool", {"state": "all", "board": "all"})
+    # The cut leaves one row; the counts still cover the pool.
+    assert body["returned"] == 1 and body["counts"] == {"up": 2, "broken": 1, "down": 0}
+    assert mcp_realtime.get_limit_pool(object(), state="up")["counts"] == {"up": 2}
+
+
+@pytest.mark.parametrize(
+    ("tool", "kwargs"),
+    [
+        ("get_sectors", {"kind": "moon"}),
+        ("get_sectors", {"sort": "leader_name"}),
+        ("get_sectors", {"top": "many"}),
+        ("get_limit_pool", {"state": "sealed"}),
+        ("get_limit_pool", {"board": "cb"}),
+    ],
+)
+def test_mcp_sectors_and_limit_pool_refusals(fake, tool, kwargs):
+    with pytest.raises(ToolError):
+        getattr(mcp_realtime, tool)(object(), **kwargs)
+    assert fake.calls == []
+
+
+def test_the_surfaces_offer_what_the_functions_take():
+    from cnequity.realtime import price_limit_pool, sector_ranking
+
+    kinds, states = tuple(sector_ranking.KINDS), (*price_limit_pool.STATES, "all")
+    assert mcp_realtime.SECTOR_KINDS == realtime_cmds.SECTOR_CHOICES == kinds
+    assert mcp_realtime.POOL_STATES == realtime_cmds.POOL_CHOICES == states
+    assert mcp_realtime.POOL_BOARDS == price_limit_pool.BOARDS
+    assert set(mcp_realtime.SECTOR_COLUMNS) <= set(sector_ranking.SCHEMA)
+    assert set(realtime_cmds.SECTOR_COLUMNS) <= set(sector_ranking.SCHEMA)
+    assert set(mcp_realtime.POOL_COLUMNS) <= set(price_limit_pool.COLUMNS)
+    assert set(realtime_cmds.POOL_COLUMNS) <= set(price_limit_pool.COLUMNS)
+
+
+def test_serve_sectors_and_limit_pool(served, fake):
+    fake.answer = sectors()
+    assert served.get("/api/realtime/sectors", params={"kind": "region"}).json()["kind"] == "region"
+    assert served.get("/api/realtime/sectors", params={"kind": "moon"}).status_code == 400
+    fake.answer = pool()
+    body = served.get("/api/realtime/limit-pool", params={"state": "broken"}).json()
+    assert body["state"] == "broken" and body["counts"] == {"broken": 1}
+
+
+def movers() -> RealtimeResult:
+    from cnequity.realtime.price_moves import SCHEMA
+
+    rows = [
+        {"symbol": "600001.SH", "name": "甲", "last": 10.5, "speed": 2.5, "basis": "vendor"},
+        {"symbol": "600002.SH", "name": "乙", "last": 9.5, "speed": 1.5, "basis": "vendor"},
+    ]
+    frame = pl.DataFrame([{n: row.get(n) for n in SCHEMA} for row in rows], schema=SCHEMA)
+    return RealtimeResult(frame, replace(result([], []).receipt, kind="movers", precision={}))
+
+
+def test_cli_ranks_movers(fake):
+    fake.answer = movers()
+    out = run("--movers", "300", "--board", "star", "--asc", "--top", "5")
+    assert out.exit_code == 0, out.output
+    assert fake.calls == [
+        (
+            "movers",
+            {
+                "window": 300.0,
+                "board": "star",
+                "sort": "speed",
+                "descending": False,
+                "top": 5,
+            },
+        )
+    ]
+    assert "600001.SH" in out.output and "Watching" not in out.output
+    waited = run("--movers", "60")
+    assert "Watching the board for 42s" in waited.stderr and "600001.SH" in waited.stdout
+    assert fake.calls[-1][1]["wait"] is True
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("600519", "--movers", "300"),
+        ("--movers", "300", "--sectors", "industry"),
+        ("--movers", "300", "--board", "shf"),
+        ("--movers", "5"),
+        ("--board", "star", "--stream"),
+        ("600519", "--stream", "--source", "tencent"),
+        ("600519", "--stream", "--ticks"),
+    ],
+)
+def test_cli_movers_and_stream_refusals(fake, args):
+    assert run(*args).exit_code == 2
+    assert fake.calls == []
+
+
+def test_cli_follows_pushes_and_says_when_it_asks_instead(fake):
+    told = result(["600519.SH"], [1.0])
+    note = "not pushed (refused): asked every 3s instead"
+    fake.answer = RealtimeResult(told.frame, replace(told.receipt, warnings=(note,)))
+    out = run("600519", "--stream", "--format", "csv")
+    assert out.exit_code == 0, out.output
+    assert fake.calls[-1] == (
+        "watch",
+        {
+            "symbols": ["600519"],
+            "interval": None,
+            "depth": False,
+            "via": "stream",
+            "source": "auto",
+        },
+    )
+    assert note in out.stderr and "600519.SH" in out.stdout
+    assert note not in run("600519", "--watch", "3", "--format", "csv").stderr
+    assert fake.calls[-1][1]["via"] == "poll"
+    run("rb2705", "--stream")
+    assert fake.calls[-1][0] == "futures_watch"
+
+
+def test_mcp_and_serve_movers(served, fake):
+    from cnequity.realtime import price_moves
+
+    fake.answer = movers()
+    body = mcp_realtime.get_movers(object(), sort="amount_pace", top=999)
+    assert fake.calls[-1] == (
+        "movers",
+        {"window": 300.0, "board": "all", "sort": "amount_pace", "descending": True, "top": 200},
+    )
+    assert body["window"] == 300 and body["columns"] == list(mcp_realtime.MOVER_COLUMNS)
+    for wrong in ({"window": "soon"}, {"board": "moon"}, {"sort": "name"}):
+        with pytest.raises(ToolError):
+            mcp_realtime.get_movers(object(), **wrong)
+    with pytest.raises(ToolError, match="ask again in 42s"):
+        mcp_realtime.get_movers(object(), window=60)
+    assert set(realtime_cmds.MOVER_COLUMNS) <= set(price_moves.SCHEMA)
+    body = served.get("/api/realtime/movers", params={"board": "star"}).json()
+    assert body["board"] == "star" and body["window"] == 300
+
+
+# --- options and a futures contract's minute line ---------------------------
+
+
+def chain() -> RealtimeResult:
+    from cnequity.realtime.chains import SCHEMA
+
+    rows: dict = {name: [None, None] for name in SCHEMA}
+    rows.update(
+        symbol=["LC2703C65000.GFE", "LC2703P65000.GFE"],
+        expiry_date=[date(2027, 2, 15)] * 2,
+        strike=[65000.0] * 2,
+        option_type=["C", "P"],
+        last=[20350.0, 0.0555],
+        volume=[1, 8],
+        iv=[0.5226, 0.4015],
+        gamma=[8.44e-06, 2.2341],
+        greeks_status=["ok", "ok"],
+        source=["sina"] * 2,
+    )
+    return RealtimeResult(
+        pl.DataFrame(rows, schema=SCHEMA),
+        replace(result([], []).receipt, kind="option_chain", warnings=("2 of 4 strikes",)),
+    )
+
+
+def test_cli_shows_a_chain_with_each_price_as_it_is(fake):
+    fake.answer = chain()
+    out = run("--chain", "lc2703", "--sort", "volume", "--top", "1")
+    assert out.exit_code == 0, out.output
+    assert fake.calls[-1] == ("option_chain", {"underlying": "lc2703", "expiry": None})
+    assert "LC2703P65000.GFE" in out.stdout and "LC2703C65000.GFE" not in out.stdout
+    assert "expiry_date" not in out.stdout  # one series: the column says nothing
+    assert "2 of 4 strikes" in out.stderr
+    whole = run("--chain", "510300", "--expiry", "2701").stdout
+    assert "20,350" in whole and "0.0555" in whole and "8.44e-06" in whole
+    assert fake.calls[-1][1] == {"underlying": "510300", "expiry": "2701"}
+
+
+def test_cli_knows_an_option_by_its_code(fake):
+    fake.answer = result(["IO2701C3900.CFE", "10012880.SH"], [-19.5, -13.4])
+    out = run("io2701C3900", "10012880")
+    assert out.exit_code == 0, out.output
+    assert fake.calls[-1] == (
+        "options_quote",
+        {"symbols": ["io2701C3900", "10012880"], "depth": True},
+    )
+
+
+@pytest.mark.parametrize(
+    ("args", "said"),
+    [
+        (("--chain", "510300", "600519"), "options and --chain take"),
+        (("--chain", "510300", "--board", "all"), "options and --chain take"),
+        (("--chain", "510300", "--depth"), "best bid and ask"),
+        (("io2701C3900", "--watch", "3"), "options and --chain take"),
+        (("io2701C3900", "--intraday"), "options and --chain take"),
+        (("510300", "--expiry", "2701"), "--expiry goes with --chain"),
+    ],
+)
+def test_cli_refuses_what_options_do_not_have(fake, args, said):
+    out = run(*args)
+    assert out.exit_code != 0 and said in out.output
+    assert fake.calls == []
+
+
+def test_a_futures_minute_line_shows_open_interest(fake, config):
+    line = series("intraday")
+    fake.answer = RealtimeResult(
+        line.frame.with_columns(open_interest=pl.lit(1823407), amount=None), line.receipt
+    )
+    out = run("rb2705", "--intraday", "--every", "15")
+    assert out.exit_code == 0, out.output
+    assert fake.calls[-1] == ("futures_intraday", {"symbol": "rb2705", "every": 15})
+    assert "1,823,407" in out.stdout and "amount" not in out.stdout
+    body = mcp_realtime.get_intraday(config, symbol="rb2705", every=15)
+    assert body["columns"] == list(mcp_realtime.FUTURES_INTRADAY_COLUMNS)
+
+
+def test_mcp_and_serve_answer_options(served, fake):
+    fake.answer = chain()
+    body = served.get("/api/realtime/options", params={"underlying": "lc2703", "top": 1}).json()
+    assert (body["returned"], body["strikes_quoted"], body["underlying"]) == (1, 2, "lc2703")
+    assert body["notes"] == ["2 of 4 strikes"]
+    fake.answer = result(["IO2701C3900.CFE"], [-19.5])
+    body = served.get("/api/realtime/options", params={"symbols": "IO2701C3900"}).json()
+    assert body["returned"] == 1 and fake.calls[-1][0] == "options_quote"
+    for bad in ({}, {"symbols": "IO2701C3900", "underlying": "IO"}, {"symbols": "a", "expiry": "1"},
+                {"underlying": "IO", "sort": "symbol"}):  # fmt: skip
+        assert served.get("/api/realtime/options", params=bad).status_code == 400, bad

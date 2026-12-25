@@ -14,8 +14,9 @@ from collections.abc import Mapping
 
 import httpx
 
-from cnequity.sources.network import resending
-from equitylake_core.source import FetchError, Policy, Request, Response
+from cnequity.sources import leased
+from cnequity.sources.archive import captured_archive
+from equitylake_core.source import FetchError, Policy, Request
 
 #: The core policy name and pacing lane of Jin10 requests.
 SOURCE = "jin10"
@@ -30,26 +31,9 @@ TIMEOUT_SECONDS = 20.0
 
 
 def policy(config, client: httpx.Client | None = None) -> Policy:
-    """Jin10 requests under *config*'s ``jin10`` lease; *client* for tests."""
-    from equitylake_core.http_policy import record_http_response
-    from equitylake_core.rate_limit import source_request
-
-    def transport(url: str, headers: Mapping[str, str], timeout: float) -> Response:
-        own = client is None
-        http = client or httpx.Client(headers=HEADERS, timeout=TIMEOUT_SECONDS)
-        try:
-            with source_request(config, SOURCE):
-                try:
-                    reply = http.get(url)
-                except httpx.HTTPError as exc:
-                    raise OSError(f"{type(exc).__name__}: {exc}") from exc
-                record_http_response(config, SOURCE, reply)
-            return Response(reply.status_code, bytes(reply.content))
-        finally:
-            if own:
-                http.close()
-
-    return Policy(SOURCE, attempts=1, transport=resending(transport))
+    """Jin10 requests under *config*'s ``jin10`` lease, on *client* or one each."""
+    send = leased.over_httpx(client, headers=HEADERS, timeout=TIMEOUT_SECONDS)
+    return leased.policy(config, SOURCE, send)
 
 
 def request(path: str, params: Mapping[str, str], *, key: str) -> Request:
@@ -78,14 +62,7 @@ def read(fetcher, request: Request) -> list[dict]:
 
 def fetcher(config, dataset: str, *, run_id: str | None, scope: str, client=None):
     """A fetcher whose answers go into *dataset*'s run capture under *scope*, when archived."""
-    from cnequity.sources.archive import PayloadArchive
-    from cnequity.sources.raw_capture import configured_archive
     from equitylake_core.source import Fetcher
 
-    kept = configured_archive(config, dataset, run_id=run_id, request_scope=scope, source=SOURCE)
-    archive = (
-        None
-        if kept is None
-        else PayloadArchive(kept, dataset, source=SOURCE, run_id=run_id, request_scope=scope)
-    )
+    archive = captured_archive(config, dataset, source=SOURCE, run_id=run_id, request_scope=scope)
     return Fetcher({SOURCE: policy(config, client)}, archive=archive)

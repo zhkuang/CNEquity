@@ -15,18 +15,7 @@ from datetime import date, timedelta
 import polars as pl
 
 from cnequity.config import Config
-from cnequity.datasets.block_trades.eastmoney import fetch_block_trades
-from cnequity.datasets.dragon_tiger.eastmoney import fetch_dragon_tiger
-from cnequity.datasets.fund_flow.eastmoney_datacenter import (
-    fetch_fund_flow_datacenter as fetch_fund_flow,
-)
-from cnequity.datasets.margin_trading.source import archive_for, fetch_margin_trading
-from cnequity.datasets.northbound_holdings.eastmoney import (
-    fetch_northbound_holdings,
-)
-from cnequity.datasets.northbound_holdings.eastmoney import (
-    quarter_end_dates as _quarter_end_dates,
-)
+from cnequity.datasets import eastmoney_reports
 from cnequity.domain.market_time import shanghai_now
 from cnequity.orchestrator.outcomes import SourcePayloadError, SourceUnavailableError
 from cnequity.orchestrator.registry import register_step
@@ -35,65 +24,29 @@ from cnequity.query.parquet_scan import has_dataset, scan_dataset
 from cnequity.run_scope import backfill_of
 from cnequity.steps.common import (
     BACKFILL_START,
+    add_findings,
     list_trading_dates,
+    require_source,
 )
 from cnequity.steps.http_common import (
-    call_with_run_id,
     run_incremental_fetched,
     verify_raw_archive,
-    write_fetched,
 )
+from cnequity.steps.sync import run_daily, run_quarters
 
 logger = logging.getLogger(__name__)
+
+fetch_block_trades = eastmoney_reports.reader("block_trades")
+fetch_dragon_tiger = eastmoney_reports.reader("dragon_tiger")
+fetch_fund_flow = eastmoney_reports.reader("fund_flow")
+fetch_margin_trading = eastmoney_reports.reader("margin_trading")
+fetch_northbound_holdings = eastmoney_reports.reader("northbound_holdings")
 
 _MARGIN_FLUSH_DAYS = 63  # stage a parquet part roughly every quarter of fetched days
 _MIN_MARGIN_SYMBOLS_PER_DAY = 50
 _NORTHBOUND_SZ_START = date(2016, 12, 5)
 _MIN_NORTHBOUND_HOLDING_ROWS_PER_PERIOD = 100
 _MIN_NORTHBOUND_HOLDING_ROWS_PER_CHANNEL = 50
-
-
-def _run_capital_step(
-    config: Config,
-    trade_date: date,
-    run_id: str,
-    dataset: str,
-    fetch_fn,
-    *,
-    allow_empty: bool = True,
-) -> dict:
-    if not config.sources.get("eastmoney", True):
-        raise SourceUnavailableError(f"{dataset}: eastmoney source disabled in config")
-
-    # Bind Config so EastMoneyClient uses [sources.eastmoney] shared pacing /
-    # proxy / timeout — bare clients only throttle at 1s in-process and trip EM
-    # WAF on first-run multi-page clist/datacenter sweeps (fund_flow, margin).
-    def _bound(d: date) -> pl.DataFrame:
-        return call_with_run_id(
-            fetch_fn,
-            d,
-            pipeline_config=config,
-            dataset=dataset,
-            run_id=run_id,
-            config=config,
-        )
-
-    return run_incremental_fetched(
-        config,
-        trade_date,
-        run_id,
-        dataset,
-        _bound,
-        source="eastmoney",
-        allow_empty=allow_empty,
-        raw_archive_evidence_factory=lambda: verify_raw_archive(
-            config,
-            dataset,
-            run_id,
-            source="eastmoney",
-            request_scope=f"daily:{trade_date.isoformat()}",
-        ),
-    )
 
 
 @register_step("fund_flow", group="capital", depends_on=["instruments"])
@@ -104,9 +57,7 @@ def step_fund_flow(config: Config, trade_date: date, run_id: str, context: dict)
         if tushare_enabled(config):
             return _backfill_fund_flow_tushare(config, trade_date, run_id)
     try:
-        return _run_capital_step(
-            config, trade_date, run_id, "fund_flow", fetch_fund_flow, allow_empty=False
-        )
+        return run_daily(config, trade_date, run_id, "fund_flow", fetch_fund_flow)
     except Exception:
         # 千股千评 did not answer; keep 同花顺's (different) measure of the
         # day in its own table.
@@ -122,116 +73,36 @@ def _backfill_fund_flow_tushare(config: Config, trade_date: date, run_id: str) -
     Codes outside ``instruments`` (B shares) are left out; on the 千股千评
     fallback the lake lacks about 800 stocks a day, many of them recent listings.
     """
-    from cnequity.datasets.tushare.fund_flow import MONEYFLOW_DC_FLOOR
-    from cnequity.datasets.tushare.fund_flow import fetch_fund_flow as fetch_tushare
+    from cnequity.datasets.tushare import tables
     from cnequity.steps.common import load_symbols
     from cnequity.steps.tushare_fill import backfill_missing_keys
 
     universe = sorted(set(load_symbols(config)))
 
     def fetch_day(day: date) -> pl.DataFrame:
-        return fetch_tushare(day, config=config).filter(pl.col("symbol").is_in(universe))
+        rows = tables.fetch("fund_flow", day, config=config)
+        return rows.filter(pl.col("symbol").is_in(universe))
 
-    return backfill_missing_keys(
-        config, trade_date, run_id, "fund_flow", fetch_day, key="symbol", floor=MONEYFLOW_DC_FLOOR
-    )
-
-
-@register_step(
-    "fund_flow_tushare",
-    group="capital",
-    depends_on=["instruments"],
-    description="Tushare's own order-size money flow per stock",
-)
-def step_fund_flow_tushare(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    """Tushare ``moneyflow``; no default schedule runs this. Skipped without a token."""
-    from cnequity.datasets.tushare.fund_flow_measure import (
-        FUND_FLOW_TUSHARE_FLOOR,
-        SOURCE,
-        fetch_fund_flow_measure,
-    )
-    from cnequity.sources.tushare import tushare_enabled
-    from cnequity.steps.common import load_symbols, walk_day_backfill
-
-    if not tushare_enabled(config):
-        return {"rows_written": 0, "status": "skipped", "reason": "tushare not configured"}
-    universe = sorted(set(load_symbols(config)))
-
-    def fetch_day(day: date) -> pl.DataFrame:
-        frame = fetch_fund_flow_measure(day, config=config)
-        return frame.filter(pl.col("symbol").is_in(universe))
-
-    if backfill_of(config).active:
-        return walk_day_backfill(
-            config,
-            trade_date,
-            run_id,
-            "fund_flow_tushare",
-            fetch_day,
-            source=SOURCE,
-            floor=FUND_FLOW_TUSHARE_FLOOR,
-        )
-    df = fetch_day(trade_date)
-    if df.is_empty():
-        raise SourceUnavailableError(f"fund_flow_tushare: tushare has no rows for {trade_date}")
-    return write_fetched(config, run_id, "fund_flow_tushare", df, source=SOURCE)
+    return backfill_missing_keys(config, trade_date, run_id, "fund_flow", fetch_day, key="symbol")
 
 
 @register_step("northbound_holdings", group="capital", depends_on=["instruments"])
 def step_northbound_holdings(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
-    if not config.sources.get("eastmoney", True):
-        raise SourceUnavailableError("northbound_holdings: eastmoney source disabled in config")
-    # Quarterly since Aug 2024: daily refreshes the latest quarter. Backfill
-    # walks all quarter-ends from 2016 but the EM report only serves the most
-    # recent quarter(s) — historical TRADE_DATE filters return 0 rows (verified
-    # 2026-07), so history accrues forward only, one quarter per disclosure.
-    from cnequity.steps.http_common import write_fetched
-
-    backfill = backfill_of(config).active
-    df = _validate_northbound_holdings_snapshot(
-        fetch_northbound_holdings(trade_date, backfill=backfill, config=config)
+    # Quarterly since Aug 2024: daily refreshes the latest quarter. The report
+    # serves only its most recent quarter(s) — older TRADE_DATE filters return
+    # 0 rows (verified 2026-07) — so a backfill reports the rest as missing and
+    # history accrues forward, one quarter per disclosure.
+    return run_quarters(
+        config,
+        trade_date,
+        run_id,
+        "northbound_holdings",
+        fetch_northbound_holdings,
+        accept=_validate_northbound_holdings_snapshot,
+        period_col="trade_date",
+        label=date.isoformat,
+        asks_owed=False,
     )
-    missing_periods: list[str] = []
-    if backfill:
-        expected = set(
-            _quarter_end_dates(
-                trade_date,
-                start=backfill_of(config).start,
-                end=backfill_of(config).end,
-            )
-        )
-        observed = (
-            {value.isoformat() for value in df.get_column("trade_date").drop_nulls().to_list()}
-            if not df.is_empty() and "trade_date" in df.columns
-            else set()
-        )
-        missing_periods = sorted(expected - observed)
-    if df.is_empty():
-        if not backfill:
-            raise SourceUnavailableError(
-                f"northbound_holdings: no rows returned for {trade_date.isoformat()}"
-            )
-        result: dict = {"rows_read": 0, "rows_written": 0}
-    else:
-        result = write_fetched(config, run_id, "northbound_holdings", df, source="eastmoney")
-    if missing_periods:
-        result["status"] = "warning"
-        result["missing_periods"] = len(missing_periods)
-        result["context_updates"] = {
-            "audit_findings": [
-                {
-                    "dataset": "northbound_holdings",
-                    "severity": "warning",
-                    "check": "backfill_missing_quarters",
-                    "message": (
-                        f"northbound holdings missing {len(missing_periods)} requested "
-                        f"quarter(s): {', '.join(missing_periods[:8])}"
-                    ),
-                    "missing_periods": missing_periods,
-                }
-            ]
-        }
-    return result
 
 
 # --- margin_trading source selection -----------------------------------------
@@ -278,8 +149,7 @@ def _margin_source(config: Config) -> str:
     # fail-closed default belongs to the optional publisher *checks* in
     # `quality/authority_checks.py`, which add network calls an operator opts
     # into; this one is a dataset's primary feed and cannot default to off.
-    if not config.sources.get(source, True):
-        raise SourceUnavailableError(f"margin_trading: {source} source disabled in config")
+    require_source(config, "margin_trading", source)
     return source
 
 
@@ -300,15 +170,14 @@ def _fetch_margin_via_exchange(day: date, *, config: Config) -> pl.DataFrame:
     return result.rows
 
 
-def _margin_fetcher(source: str, archive=None):
+def _margin_fetcher(source: str, capture=None):
     """``(day, *, config) -> frame`` for the selected publisher.
 
-    The EastMoney path is on the core source protocol
-    (``cnequity.datasets.margin_trading``) and keeps its pages in *archive*.
+    The EastMoney path keeps its answers in *capture*, one for the whole run.
     """
     if source == "exchange":
         return _fetch_margin_via_exchange
-    return lambda day, *, config: fetch_margin_trading(day, config=config, archive=archive)
+    return lambda day, *, config: fetch_margin_trading(day, config=config, archive_context=capture)
 
 
 def _existing_margin_dates(
@@ -593,10 +462,7 @@ def _backfill_margin_trading(config: Config, trade_date: date, run_id: str) -> d
             }
         ]
     if empty_days:
-        result.setdefault("context_updates", {})["audit_findings"] = [
-            *(result.get("context_updates", {}).get("audit_findings") or []),
-            _backfill_empty_day_finding("margin_trading", empty_days),
-        ]
+        add_findings(result, _backfill_empty_day_finding("margin_trading", empty_days))
     if empty_days or incomplete_days:
         result.setdefault("status", "warning")
     if empty_days and not incomplete_days:
@@ -614,8 +480,7 @@ def _backfill_margin_trading(config: Config, trade_date: date, run_id: str) -> d
     whole = set(todo) - set(empty_days) - {day for day, _count in incomplete_days}
     settled = clean_answer(config, "margin_trading", whole, datetime.now(UTC))
     if settled is not None:
-        updates = result.setdefault("context_updates", {})
-        updates["audit_findings"] = [*(updates.get("audit_findings") or []), settled]
+        add_findings(result, settled)
     return result
 
 
@@ -626,8 +491,12 @@ def step_margin_trading(config: Config, trade_date: date, run_id: str, context: 
 
     source = _margin_source(config)
     scope = f"daily:{trade_date.isoformat()}"
-    archive = archive_for(config, run_id, scope) if source == "eastmoney" else None
-    fetch = _margin_fetcher(source, archive)
+    capture = (
+        eastmoney_reports.open_capture(config, "margin_trading", run_id, scope)
+        if source == "eastmoney"
+        else None
+    )
+    fetch = _margin_fetcher(source, capture)
     grace = _MARGIN_EMPTY_GRACE_DAYS[source]
 
     def _fetch(day: date, *, config: Config) -> pl.DataFrame:
@@ -646,7 +515,7 @@ def step_margin_trading(config: Config, trade_date: date, run_id: str, context: 
         allow_empty=True,
         raw_archive_evidence_factory=(
             None
-            if archive is None
+            if capture is None
             else lambda: verify_raw_archive(
                 config, "margin_trading", run_id, source="eastmoney", request_scope=scope
             )
@@ -686,12 +555,13 @@ def step_dragon_tiger(config: Config, trade_date: date, run_id: str, context: di
         )
     from cnequity.datasets.dragon_tiger.exchange import fetch_dragon_tiger_exchange
 
-    return _run_capital_step(
+    return run_daily(
         config,
         trade_date,
         run_id,
         "dragon_tiger",
         _with_exchange_fallback("dragon_tiger", fetch_dragon_tiger, fetch_dragon_tiger_exchange),
+        allow_empty=True,
     )
 
 
@@ -754,12 +624,13 @@ def step_block_trades(config: Config, trade_date: date, run_id: str, context: di
         )
     from cnequity.datasets.block_trades.exchange import fetch_block_trades_exchange
 
-    return _run_capital_step(
+    return run_daily(
         config,
         trade_date,
         run_id,
         "block_trades",
         _with_exchange_fallback("block_trades", fetch_block_trades, fetch_block_trades_exchange),
+        allow_empty=True,
     )
 
 

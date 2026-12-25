@@ -647,16 +647,6 @@ class DatasetSpec:
     def query_date_col(self) -> str | None:
         return self.date_col or self.partition_col
 
-    @property
-    def reconciliation_lookback(self) -> int:
-        """Compatibility alias for callers that omit the ``_days`` suffix."""
-        return self.reconcile.reconciliation_lookback_days
-
-    @property
-    def reconciliation_lookback_basis(self) -> str:
-        """Compatibility alias for the explicit lookback unit."""
-        return self.reconcile.reconciliation_lookback_mode
-
     def earliest_available(self, today: date, *, trading_days_per_year: int = 242) -> date | None:
         """Rough calendar date before which the source serves nothing.
 
@@ -803,11 +793,11 @@ _SPECS = [
         empty_severity="info",
         history_floor_date=date(2010, 1, 4),
     ),
-    # Convertible and exchangeable bonds (Tushare cb_basic + cb_issue, optional
-    # token): one row per bond, re-read whole; conversion_price is the current one.
+    # Convertible bonds (EastMoney; Tushare's history adds exchangeable ones): one
+    # row per bond, re-read whole; conversion_price is the current one.
     DatasetSpec(
         "convertible_bonds",
-        support="best_effort",
+        support="extended",
         unit_contract={
             "par_value": "CNY",
             "issue_price": "CNY",
@@ -817,7 +807,7 @@ _SPECS = [
             "first_conversion_price": "CNY/share",
             "conversion_price": "CNY/share",
         },
-        sources=Sources(primary_source="tushare"),
+        sources=Sources(primary_source="eastmoney", supplementary_sources=("tushare",)),
         tier="L0",
         partition_col=None,
         date_col="value_date",
@@ -875,10 +865,12 @@ _SPECS = [
         empty_severity="info",
         history_floor_date=date(2006, 1, 1),
     ),
-    # Share buyback progress announcements (Tushare repurchase), from 2005.
+    # Share buyback announcements (EastMoney; Tushare repurchase history from 2005).
     DatasetSpec(
         "share_repurchases",
-        support="best_effort",
+        # Announcements are also dated to Saturdays.
+        coverage=Coverage("day", column="ann_date"),
+        support="extended",
         value_rules=ValueRules(zero_is_missing=("price_high", "price_low")),
         unit_contract={
             "shares": "share",
@@ -886,29 +878,32 @@ _SPECS = [
             "price_high": "CNY/share",
             "price_low": "CNY/share",
         },
-        sources=Sources(primary_source="tushare"),
+        sources=Sources(primary_source="eastmoney", supplementary_sources=("tushare",)),
         tier="L2",
         partition_col="ann_date",
         partition_granularity="year",
+        # Notices are added to days already read.
+        reconcile=Reconcile(reconciliation_lookback_days=5),
         required=False,
         empty_severity="info",
         history_floor_date=date(2005, 1, 1),
     ),
-    # Weekly share-pledge totals per stock (Tushare pledge_stat), from 2014-03-07.
+    # Weekly share-pledge totals per stock (EastMoney), from 2014-03-07.
     DatasetSpec(
         "pledge_stats",
-        # Tushare dates each week's statistics to its Friday.
+        # Each week's statistics are dated to its last session.
         coverage=Coverage("week", column="end_date"),
-        support="best_effort",
+        support="extended",
         unit_contract={
             "unrestricted_pledged_shares": "share",
             "restricted_pledged_shares": "share",
             "total_shares": "share",
             "pledge_ratio": "percent",
         },
-        sources=Sources(primary_source="tushare"),
+        sources=Sources(primary_source="eastmoney", supplementary_sources=("tushare",)),
         tier="L8",
         partition_col="end_date",
+        reconcile=Reconcile(reconciliation_lookback_days=1),
         required=False,
         empty_severity="info",
         history_floor_date=date(2014, 3, 7),
@@ -1014,12 +1009,12 @@ _SPECS = [
         empty_severity="info",
         history_floor_date=date(2010, 1, 4),
     ),
-    # Company earnings forecasts (Tushare forecast) by announcement date, from 2004.
+    # Company earnings forecasts (EastMoney) by announcement date, from 2004.
     DatasetSpec(
         "earnings_forecasts",
         # Announcements are also dated to Saturdays.
         coverage=Coverage("day", column="ann_date"),
-        support="best_effort",
+        support="extended",
         unit_contract={
             "change_min_pct": "percent",
             "change_max_pct": "percent",
@@ -1027,10 +1022,12 @@ _SPECS = [
             "net_profit_max": "CNY",
             "prior_net_profit": "CNY",
         },
-        sources=Sources(primary_source="tushare"),
+        sources=Sources(primary_source="eastmoney", supplementary_sources=("tushare",)),
         tier="L2",
         partition_col="ann_date",
         partition_granularity="year",
+        # Notices are added to days already read.
+        reconcile=Reconcile(reconciliation_lookback_days=5),
         required=False,
         empty_severity="info",
         history_floor_date=date(2004, 1, 1),
@@ -1278,16 +1275,18 @@ _SPECS = [
         empty_severity="info",
         history_floor_date=date(1990, 1, 1),
     ),
-    # Exchange price bands per stock and session (Tushare stk_limit, optional
-    # token), from 2007. Only `cne backfill limit_prices` fills it.
+    # Limit prices per stock and session, computed daily from the lake's bars.
+    # `cne backfill limit_prices` reads Tushare stk_limit (from 2007) with a
+    # token, and computes sessions from 2020-08-24 without one.
     DatasetSpec(
         "limit_prices",
-        support="best_effort",
+        coverage=Coverage("session", column="trade_date", inputs=("daily_bars", "trading_status")),
+        support="extended",
         # Both limits arrive as 0 together on sessions Tushare has none for.
         value_rules=ValueRules(zero_is_missing=("up_limit", "down_limit")),
         unit_contract={"up_limit": "CNY/share", "down_limit": "CNY/share"},
         session_rows=True,
-        sources=Sources(primary_source="tushare"),
+        sources=Sources(primary_source="derived", supplementary_sources=("tushare",)),
         tier="L1",
         partition_col="trade_date",
         partition_granularity="month",
@@ -1421,7 +1420,7 @@ _SPECS = [
             supplementary_sources=("exchange", "bse", "sina", "ths", "ths_official", "baostock"),
             # Tushare history through 2015 remains after that source was
             # retired. It is not a live recovery route.
-            repair_sources=("tushare",),
+            repair_sources=("tushare", "tencent_sohu_turnover"),
         ),
         tier="L1",
         partition_col="trade_date",
@@ -1849,7 +1848,8 @@ _SPECS = [
             supplementary_sources=("baostock", "ths"),
             # Issuer payment-date repair can publish CNINFO and exchange notice
             # evidence, but neither is an automatic failover for daily actions.
-            repair_sources=("cninfo", "exchange", "tushare"),
+            # An independently matched snapshot can also supply dated repair terms.
+            repair_sources=("cninfo", "exchange", "tushare", "ths_official"),
             backfill_source="tdx_protocol",
         ),
         tier="L2",
@@ -2179,6 +2179,26 @@ _SPECS = [
         partition_col="trade_date",
         partition_granularity="month",
         max_staleness_days=2,
+    ),
+    # Both exchanges' ETF share totals after clearing. A session's final figures
+    # are out by the next business morning, so the run of the day itself gets an
+    # empty answer. That one is asked again until the reader stops waiting
+    # (``datasets.etf_shares.exchange.GRACE_DAYS``).
+    DatasetSpec(
+        "etf_shares",
+        support="extended",
+        unit_contract={"total_shares": "share"},
+        coverage=Coverage("session", column="trade_date", settle=timedelta(days=5)),
+        # Shanghai's first published session; Shenzhen's is 2016-12-28.
+        history_floor_date=date(2012, 1, 4),
+        session_rows=True,
+        value_rules=ValueRules(non_null=("total_shares",)),
+        sources=Sources(primary_source="exchange"),
+        tier="L4",
+        partition_col="trade_date",
+        partition_granularity="month",
+        max_staleness_days=2,
+        required=False,
     ),
     # Per-stock northbound holdings are quarterly since Aug 2024; tolerate the
     # gap to the next quarter-end before flagging stale.
@@ -2903,14 +2923,6 @@ def datasets_by_tier() -> dict[Tier, list[str]]:
     grouped: dict[Tier, list[str]] = {tier: [] for tier in TIERS}
     for spec in _SPECS:
         grouped[spec.tier].append(spec.name)
-    return grouped
-
-
-def datasets_by_support() -> dict[Support, list[str]]:
-    """``{support level: [dataset, ...]}`` for every level, in registry order."""
-    grouped: dict[Support, list[str]] = {level: [] for level in SUPPORT_LEVELS}
-    for spec in _SPECS:
-        grouped[spec.support].append(spec.name)
     return grouped
 
 

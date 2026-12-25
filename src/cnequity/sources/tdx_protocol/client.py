@@ -57,7 +57,7 @@ class TdxNoDataError(TdxSourceError):
 _TDX_SERVER_CACHE: tuple[str, int] | None = None
 _TDX_TCP_TIMEOUT = 1.5
 _TDX_PROBE_SYMBOL = "000001"  # SSE composite; market=1
-# One daily_bars page (``datasets.daily_bars.tdx.PAGE_SIZE``); the composite
+# One daily_bars page (``sources.tdx_bars.PAGE_SIZE``); the composite
 # has decades of history, so a healthy server always fills it.
 _TDX_PROBE_BARS = 800
 _TDX_MAX_CANDIDATES = 16
@@ -258,7 +258,6 @@ def _quotes_client(config: Config | None = None):
     timeout = config.tdx_connect_timeout_sec if config else 10
     servers = (config.tdx_servers if config else "auto").strip()
     kwargs: dict[str, object] = {
-        "multithread": True,
         "heartbeat": True,
         "timeout": timeout,
     }

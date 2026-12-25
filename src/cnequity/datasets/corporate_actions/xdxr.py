@@ -23,6 +23,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import polars as pl
 
 from cnequity.sources import tdx
+from cnequity.sources.archive import captured_archive
 from equitylake_core.source import Fetcher, FetchError, ReplayFetcher, Request
 
 logger = logging.getLogger(__name__)
@@ -48,10 +49,6 @@ SHARE_EVENT_SCHEMA = {
     "total_shares": pl.Float64,
     "float_a_shares": pl.Float64,
 }
-
-
-class SweepStopped(RuntimeError):
-    """A parallel xdxr sweep was cancelled while this chunk was still running."""
 
 
 _ACTION_TYPES = {
@@ -295,19 +292,13 @@ def events(symbol: str, rows: list[dict], *, on_date: date | None = None) -> pl.
 
 def _archive(config, dataset: str, run_id: str | None, request_scope: str | None):
     """The run's capture of *dataset*'s TDX answers, or ``None`` when not archived."""
-    from cnequity.sources.archive import PayloadArchive
-    from cnequity.sources.raw_capture import configured_archive
     from cnequity.storage.raw_archive import RawArchiveError
 
     scope = request_scope or f"dataset:{dataset}"
-    kept = configured_archive(
-        config, dataset, run_id=run_id, request_scope=scope, source=tdx.SOURCE
-    )
-    if kept is None or not kept.enabled:
-        return None
-    if not run_id:
+    kept = captured_archive(config, dataset, source=tdx.SOURCE, run_id=run_id, request_scope=scope)
+    if kept is not None and not run_id:
         raise RawArchiveError(f"TDX {dataset} archive requires a non-empty run_id")
-    return PayloadArchive(kept, dataset, source=tdx.SOURCE, run_id=run_id, request_scope=scope)
+    return kept
 
 
 def _checked_policy(session: tdx.Session):
@@ -343,7 +334,6 @@ def ask(
     rate_limit=None,
     strict: bool = False,
     session: tdx.Session | None = None,
-    should_stop: Callable[[], bool] | None = None,
     on_symbol: Callable[[int], None] | None = None,
 ):
     """Each symbol's xdxr records, in order, as ``(symbol, rows)``.
@@ -358,15 +348,15 @@ def ask(
     own = session is None
     session = session or tdx.Session(config, rate_limit=rate_limit)
     fetcher = Fetcher({tdx.SOURCE: _checked_policy(session)}, archive=archive)
+
+    def one(symbol: str) -> list[dict]:
+        request = request_for(symbol)
+        return records(request, fetcher.fetch(request))
+
     try:
-        for index, symbol in enumerate(symbols, start=1):
-            if should_stop is not None and should_stop():
-                # A parallel sweep is shutting down; this chunk will not be
-                # recorded, so its remaining symbols are not worth a request.
-                raise SweepStopped(f"corporate_actions sweep stopped before {symbol}")
-            request = request_for(symbol)
+        for index, (symbol, answer) in enumerate(session.in_order(one, symbols), start=1):
             try:
-                rows = records(request, fetcher.fetch(request))
+                rows = answer.result()
             except FetchError as exc:
                 if archive is not None:
                     raise RawArchiveError(
@@ -397,7 +387,6 @@ def fetch_corporate_actions_tdx(
     request_scope: str | None = None,
     progress_report: Callable[[int], None] | None = None,
     progress_offset: int = 0,
-    should_stop: Callable[[], bool] | None = None,
     share_events: list[dict] | None = None,
     session: tdx.Session | None = None,
 ) -> pl.DataFrame:
@@ -428,7 +417,6 @@ def fetch_corporate_actions_tdx(
         rate_limit=rate_limit,
         strict=strict,
         session=session,
-        should_stop=should_stop,
         on_symbol=progressed,
     ):
         if share_events is not None and rows:

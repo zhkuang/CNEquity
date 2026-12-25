@@ -2,6 +2,7 @@ import io
 import json
 from datetime import date
 
+import httpx
 import pandas as pd
 import polars as pl
 import pytest
@@ -14,7 +15,7 @@ from cnequity.datasets.instruments.exchange_funds import (
 from cnequity.steps.reference import _enrich_fund_list_dates_from_exchange
 
 
-def test_sse_listings_include_lof_without_classifying_research_eligibility():
+def test_sse_listings_include_lof_and_reit_without_classifying_research_eligibility():
     rows = [
         {"fundCode": "501001", "fundType": "10", "listingDate": "20150925"},
         {"fundCode": "513000", "fundType": "00", "listingDate": "20260105"},
@@ -24,9 +25,32 @@ def test_sse_listings_include_lof_without_classifying_research_eligibility():
     assert parse_sse_fund_listings(payload) == {
         "501001.SH": date(2015, 9, 25),
         "513000.SH": date(2026, 1, 5),
+        "508000.SH": date(2021, 1, 5),
     }
     with pytest.raises(ValueError, match="incomplete"):
         parse_sse_fund_listings(json.dumps({"result": rows, "pageHelp": {"total": 4}}).encode())
+
+
+def test_szse_listing_dates_come_from_the_fund_and_reit_directories(tmp_path):
+    from cnequity.datasets.instruments import exchange_funds
+
+    def workbook(code, kind, listed):
+        stream = io.BytesIO()
+        row = {"基金代码": code, "基金类别": kind, "上市日期": listed}
+        pd.DataFrame([row]).to_excel(stream, index=False)
+        return stream.getvalue()
+
+    def answer(request):
+        if request.url.params["CATALOGID"] == "reits_fund_list":
+            return httpx.Response(200, content=workbook("180101", "不动产基金", "2021-06-21"))
+        return httpx.Response(200, content=workbook("159920", "ETF", "2012-10-22"))
+
+    with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+        dates, wire = exchange_funds.fetch_exchange_fund_listings(
+            Config(data_root=tmp_path / "lake"), exchanges={"SZ"}, client=client
+        )
+    assert dates == {"159920.SZ": date(2012, 10, 22), "180101.SZ": date(2021, 6, 21)}
+    assert len(wire) == 2
 
 
 def test_szse_listings_include_lof_and_reject_duplicate_codes():

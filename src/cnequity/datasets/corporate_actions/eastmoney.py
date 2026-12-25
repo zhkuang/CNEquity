@@ -22,6 +22,7 @@ import polars as pl
 
 from cnequity.domain.symbols import format_symbol, infer_exchange_from_code, is_all_a_symbol
 from cnequity.sources import eastmoney_dc
+from cnequity.sources.archive import captured_archive
 from equitylake_core.source import Fetcher, FetchError, Request
 
 logger = logging.getLogger(__name__)
@@ -207,9 +208,10 @@ class _Walk:
 
     def __init__(self, floor: date | None):
         self.floor = floor
+        self.paging = eastmoney_dc.Paging()
 
     def __call__(self, request: Request, body: bytes, earlier: list[bytes]) -> Request | None:
-        following = eastmoney_dc.following(request, body, earlier)
+        following = self.paging(request, body, earlier)
         if following is None or self.floor is None:
             return following
         for item in reversed(eastmoney_dc.records(request, body)):
@@ -220,20 +222,14 @@ class _Walk:
 
 
 def _archive(config, run_id: str | None, scope: str):
-    from cnequity.sources.archive import PayloadArchive
-    from cnequity.sources.raw_capture import configured_archive
     from cnequity.storage.raw_archive import RawArchiveError
 
-    kept = configured_archive(
-        config, "corporate_actions", run_id=run_id, request_scope=scope, source="eastmoney"
+    kept = captured_archive(
+        config, "corporate_actions", source="eastmoney", run_id=run_id, request_scope=scope
     )
-    if kept is None or not kept.enabled:
-        return None
-    if not run_id:
+    if kept is not None and not run_id:
         raise RawArchiveError("EastMoney corporate_actions archive requires a non-empty run_id")
-    return PayloadArchive(
-        kept, "corporate_actions", source="eastmoney", run_id=run_id, request_scope=scope
-    )
+    return kept
 
 
 def fetch_corporate_actions_eastmoney(

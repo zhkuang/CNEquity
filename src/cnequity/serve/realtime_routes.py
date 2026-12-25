@@ -1,4 +1,5 @@
-"""``cne serve``'s realtime endpoints: quotes, a board, the minute line, trades, futures, a stream.
+"""``cne serve``'s realtime endpoints: quotes, a board, sectors, the limit pool, movers, the
+minute line, trades, futures, options, a stream.
 
 They answer what the MCP tools answer (same payloads, same limits), fetched
 from the vendors on request and never written to the lake. The stream polls
@@ -69,6 +70,51 @@ def install_realtime_routes(app: FastAPI) -> None:
             top=top,
         )
 
+    @app.get("/api/realtime/sectors")
+    def realtime_sectors(
+        request: Request,
+        kind: str = "industry",
+        sort: str = "pct_change",
+        descending: bool = True,
+        top: Annotated[int, Query(ge=1, le=rt.MAX_TOP)] = rt.DEFAULT_TOP,
+    ) -> dict:
+        return _call(
+            rt.get_sectors,
+            _config(request),
+            kind=kind,
+            sort=sort,
+            descending=descending,
+            top=top,
+        )
+
+    @app.get("/api/realtime/limit-pool")
+    def realtime_limit_pool(
+        request: Request,
+        state: str = "up",
+        board: str = "all",
+        top: Annotated[int, Query(ge=1, le=rt.MAX_TOP)] = rt.DEFAULT_TOP,
+    ) -> dict:
+        return _call(rt.get_limit_pool, _config(request), state=state, board=board, top=top)
+
+    @app.get("/api/realtime/movers")
+    def realtime_movers(
+        request: Request,
+        window: float = 300,
+        board: str = "all",
+        sort: str = "speed",
+        descending: bool = True,
+        top: Annotated[int, Query(ge=1, le=rt.MAX_TOP)] = rt.DEFAULT_TOP,
+    ) -> dict:
+        return _call(
+            rt.get_movers,
+            _config(request),
+            window=window,
+            board=board,
+            sort=sort,
+            descending=descending,
+            top=top,
+        )
+
     @app.get("/api/realtime/intraday/{symbol}")
     def realtime_intraday(request: Request, symbol: str, every: int = 1) -> dict:
         return _call(rt.get_intraday, _config(request), symbol=symbol, every=every)
@@ -100,6 +146,27 @@ def install_realtime_routes(app: FastAPI) -> None:
             descending=descending,
             top=top,
             depth=depth,
+        )
+
+    @app.get("/api/realtime/options")
+    def realtime_options(
+        request: Request,
+        symbols: Annotated[str | None, Query(description="Comma-separated contracts.")] = None,
+        underlying: str | None = None,
+        expiry: str | None = None,
+        sort: str | None = None,
+        descending: bool = True,
+        top: Annotated[int, Query(ge=1, le=rt.MAX_TOP)] = rt.MAX_TOP,
+    ) -> dict:
+        return _call(
+            rt.get_options,
+            _config(request),
+            symbols=_split(symbols) if symbols else None,
+            underlying=underlying,
+            expiry=expiry,
+            sort=sort,
+            descending=descending,
+            top=top,
         )
 
     @app.get("/api/stream/realtime", include_in_schema=False)

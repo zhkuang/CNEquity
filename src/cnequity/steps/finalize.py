@@ -19,6 +19,7 @@ from cnequity.domain.datasets import DATASETS, PARTITION_COLS, RESAMPLED_MINUTE_
 from cnequity.orchestrator.outcomes import CoverageStatus, PublicationStatus, summarize_coverage
 from cnequity.orchestrator.registry import register_step
 from cnequity.progress import sweep_progress
+from cnequity.steps.common import add_findings
 from cnequity.steps.compact_hooks import hooks_for
 from cnequity.storage import StagingWriter, compact_dataset
 from cnequity.storage.instruments import compact_instruments
@@ -838,10 +839,6 @@ def _compact_datasets(
         audit_findings.extend(_record_resume_units(config, run_id, findings, resume_datasets))
         audit_findings.extend(_record_answers(config, run_id, findings))
 
-    from cnequity.query.views import ensure_duckdb_views
-
-    ensure_duckdb_views(config)
-
     skipped_datasets = {item["dataset"] for item in skipped}
     coverage_receipts: list[str] = []
     if "trading_status" not in skipped_datasets:
@@ -992,8 +989,7 @@ def step_derive_adj_factors(config: Config, trade_date: date, run_id: str, conte
     )
     status_finding = _fill_traded_status(config, trade_date)
     if status_finding is not None:
-        updates = out.setdefault("context_updates", {})
-        updates["audit_findings"] = [*(updates.get("audit_findings") or []), status_finding]
+        add_findings(out, status_finding)
     return out
 
 

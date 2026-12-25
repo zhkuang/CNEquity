@@ -15,10 +15,11 @@ stays owed.
 from __future__ import annotations
 
 import logging
-import math
 from dataclasses import dataclass
 from datetime import date
 
+from cnequity.domain.numeric import finite_float, leading_date
+from cnequity.orchestrator.outcomes import SourcePayloadError
 from cnequity.sources import eastmoney_dc
 from equitylake_core.http_policy import SourceCoolingDown
 from equitylake_core.source import Fetcher, FetchError, ReplayFetcher
@@ -64,35 +65,15 @@ SCOPE_FLOAT = "float"
 # that arbitrary prefix ranges are a valid partition contract for this report.
 
 
-def _num(value: object) -> float | None:
-    if value is None or value == "":
-        return None
-    try:
-        parsed = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return None
-    return parsed if math.isfinite(parsed) else None
-
-
 def _holder_rank(value: object) -> int | None:
     """Parse a ranked-holder key without letting one malformed row abort F10."""
-    parsed = _num(value)
+    parsed = finite_float(value)
     if parsed is None or not parsed.is_integer():
         return None
     rank = int(parsed)
     if not 0 < rank <= 2**63 - 1:
         return None
     return rank
-
-
-def _em_date(value: object) -> date | None:
-    text = str(value or "").strip()
-    if len(text) < 10:
-        return None
-    try:
-        return date.fromisoformat(text[:10])
-    except ValueError:
-        return None
 
 
 def _is_org(value: object) -> bool | None:
@@ -116,22 +97,22 @@ def _range_filter(column: str, start: date, end: date) -> str:
 
 
 def _rows_in_date_window(raw: list[dict], field: str, start: date, end: date) -> list[dict]:
+    """The rows whose *field* is in the window. An answer with none of them is refused."""
     rows = [
         item
         for item in raw
-        if (value := _em_date(item.get(field))) is not None and start <= value <= end
+        if (value := leading_date(item.get(field))) is not None and start <= value <= end
     ]
-    dropped = len(raw) - len(rows)
-    label = f"{start.isoformat()}..{end.isoformat()}"
-    if dropped:
+    label = start.isoformat() if start == end else f"{start.isoformat()}..{end.isoformat()}"
+    if raw and not rows:
+        raise SourcePayloadError(f"EastMoney answer contains no {field} row for {label}")
+    if len(rows) < len(raw):
         logger.warning(
-            "EastMoney shareholders dropped %d row(s) with invalid or unexpected %s for %s",
-            dropped,
+            "EastMoney: dropped %d row(s) whose %s is not in %s",
+            len(raw) - len(rows),
             field,
             label,
         )
-    if raw and not rows:
-        raise RuntimeError(f"EastMoney shareholders response contains no {field} row for {label}")
     return rows
 
 
@@ -150,19 +131,15 @@ def capture_archive(config, capture: ShareholderCapture | None):
     if config is None:
         raise ValueError("shareholder archive capture requires config")
     from cnequity.sources.archive import PayloadArchive
-    from cnequity.storage.raw_archive import RawPayloadArchive
+    from cnequity.storage.raw_archive import run_archive
 
-    kept = RawPayloadArchive(
-        config.meta_root,
-        enabled=True,
-        datasets=[capture.dataset],
-        compression=config.raw_archive_compression,
-        max_payload_bytes=config.raw_archive_max_payload_bytes,
-        capture_owner=config,
-        capture_run_id=capture.run_id,
-        capture_source=capture.source,
-        capture_scope=capture.request_scope,
-        capture_nonce=capture.nonce,
+    kept = run_archive(
+        config,
+        capture.dataset,
+        capture.run_id,
+        source=capture.source,
+        request_scope=capture.request_scope,
+        nonce=capture.nonce,
     )
     return PayloadArchive(
         kept,
@@ -187,6 +164,7 @@ def read_window(
     allow_count_overrun: bool = False,
     tiebreak: str | None = None,
     page_size: int | None = None,
+    quote_columns: str = "",
 ) -> list[dict]:
     """Every row of *report* under *filter_expr* (raw datacenter rows); *label* logs progress.
 
@@ -219,6 +197,7 @@ def read_window(
         keyset_column=KEYSET_COLUMN,
         tiebreak=tiebreak,
         page_size=page_size,
+        quote_columns=quote_columns,
         on_page=on_page,
         allow_count_overrun=allow_count_overrun,
     )
@@ -261,6 +240,7 @@ def replay_window(
     key: str,
     tiebreak: str | None = None,
     page_size: int | None = None,
+    quote_columns: str = "",
 ) -> list[dict]:
     """:func:`read_window` over saved answers (request key → bodies), offline.
 
@@ -276,6 +256,8 @@ def replay_window(
         keyset_column=KEYSET_COLUMN,
         tiebreak=tiebreak,
         page_size=page_size,
+        quote_columns=quote_columns,
+        trust_order=True,
     )
     if failure is not None:
         raise failure
