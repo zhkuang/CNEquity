@@ -1,0 +1,17 @@
+# Build only the local Python workspace and its distribution metadata.
+**
+!pyproject.toml
+!uv.lock
+!README.pypi.md
+!LICENSE*
+!NOTICE
+!MANIFEST.in
+!sources/SOURCES.yml
+!contracts/v*.json
+!src/**
+**/__pycache__/
+**/*.egg-info/
+**/.venv/
+**/.env*
+**/*.local.toml
+**/tests/

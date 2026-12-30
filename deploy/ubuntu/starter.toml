@@ -1,0 +1,26 @@
+extends = "builtin"
+
+[data]
+root = "/lake"
+
+[sources.tushare]
+enabled = false
+daily = false
+api_url = "https://tl.kaixin8.top/tushare/sdk"
+timeout_sec = 30.0
+min_interval_seconds = 1.0
+session_page_size = 1000
+index_codes = ["000300.SH"]
+minute_frequency = "5min"
+
+[orchestrator]
+workers = 1
+max_retries = 3
+retry_backoff_seconds = 5
+
+[datasets]
+best_effort = ["ts_trade_cal", "ts_fund_daily", "ts_fund_adj", "ts_index_daily", "ts_anns_d", "ts_cctv_news"]
+
+[raw_archive]
+enabled = true
+datasets = ["ts_trade_cal", "ts_fund_daily", "ts_fund_adj", "ts_index_daily", "ts_anns_d", "ts_cctv_news"]

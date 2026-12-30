@@ -1,0 +1,42 @@
+name: cnequity-home
+services:
+  console:
+    build:
+      context: ../..
+      dockerfile: deploy/ubuntu/Dockerfile
+      args:
+        CNE_UID: ${CNE_UID:-1000}
+        CNE_GID: ${CNE_GID:-1000}
+    init: true
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HOME: /home/cne
+      CNE_CONFIG: /home/cne/cne.toml
+      TZ: Asia/Shanghai
+    volumes:
+      - type: bind
+        source: ${CNE_HOME:?Set CNE_HOME in .env}/home
+        target: /home/cne
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CNE_HOME:?Set CNE_HOME in .env}/lake
+        target: /lake
+        bind:
+          create_host_path: false
+      - crontabs:/var/spool/cron/crontabs
+    # Only the cron daemon needs root. The dashboard and its jobs run as cne.
+    command:
+      - sh
+      - -ec
+      - |
+        cron
+        exec setpriv --reuid=cne --regid=cne --init-groups cne serve --host 127.0.0.1 --port 8787 --no-open
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 $$(cat /run/crond.pid) && python -I -c 'import socket; socket.create_connection((\"127.0.0.1\", 8787), 3).close()'"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+volumes:
+  crontabs:
