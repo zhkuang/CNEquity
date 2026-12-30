@@ -13,16 +13,16 @@
 
 | 分层 | 数据集 |
 |---|---|
-| **L0 基础参考** | [`instruments`](#instruments) · [`name_history`](#name_history) · [`convertible_bonds`](#convertible_bonds) · [`convertible_bond_coupons`](#convertible_bond_coupons) · [`executives`](#executives) · [`etf_profiles`](#etf_profiles) · [`trading_calendar`](#trading_calendar) · [`trading_status`](#trading_status) |
-| **L1 行情** | [`convertible_bond_bars`](#convertible_bond_bars) · [`limit_prices`](#limit_prices) · [`daily_bars`](#daily_bars) · [`index_bars`](#index_bars) · [`minute_bars`](#minute_bars) · [`minute_bars_5m`](#minute_bars) · [`trade_ticks`](#trade_ticks) · [`quote_snapshots`](#quote_snapshots) · [`adj_factors`](#adj_factors) · [`minute_bars_15m`](#minute_bars_15m) · [`minute_bars_30m`](#minute_bars_15m) · [`minute_bars_60m`](#minute_bars_15m) · [`delisting_events`](#delisting_events) · [`delisting_evidence`](#delisting_evidence) · [`cell_decisions`](#cell_decisions) |
-| **L2 公司事件** | [`holder_trades`](#holder_trades) · [`share_repurchases`](#share_repurchases) · [`earnings_forecasts`](#earnings_forecasts) · [`investor_visits`](#investor_visits) · [`convertible_bond_calls`](#convertible_bond_calls) · [`convertible_bond_conversions`](#convertible_bond_conversions) · [`corporate_actions`](#corporate_actions) · [`announcement_index`](#announcement_index) · [`earnings_disclosure_schedule`](#earnings_disclosure_schedule) |
-| **L3 基本面** | [`business_segments`](#business_segments) · [`executive_compensation`](#executive_compensation) · [`financial_statement_items`](#financial_statement_items) · [`share_structure`](#share_structure) · [`shareholder_counts`](#shareholder_counts) · [`top_holders`](#top_holders) · [`valuation_metrics`](#valuation_metrics) · [`analyst_consensus`](#analyst_consensus) · [`broker_forecasts`](#broker_forecasts) |
-| **L4 资金面** | [`fund_flow_tushare`](#fund_flow_tushare) · [`chip_distribution`](#chip_distribution) · [`northbound_top10`](#northbound_top10) · [`limit_events`](#limit_events) · [`hot_money_traders`](#hot_money_traders) · [`hot_money_trades`](#hot_money_trades) · [`limit_ladder`](#limit_ladder) · [`kpl_limit_ups`](#kpl_limit_ups) · [`fund_flow_ths_tushare`](#fund_flow_ths_tushare) · [`fund_flow`](#fund_flow) · [`margin_trading`](#margin_trading) · [`etf_shares`](#etf_shares) · [`northbound_holdings`](#northbound_holdings) · [`northbound_flows`](#northbound_flows) · [`dragon_tiger`](#dragon_tiger) · [`block_trades`](#block_trades) · [`institutional_holdings`](#institutional_holdings) · [`fund_flow_ths`](#fund_flow_ths) |
-| **L5 结构行业** | [`sector_members`](#sector_members) · [`index_constituents`](#index_constituents) · [`industry_members`](#industry_members) · [`industry_index`](#industry_index) |
-| **L6 宏观** | [`macro_indicators`](#macro_indicators) · [`market_breadth`](#market_breadth) |
-| **L7 舆情 / 轮动** | [`popularity_ranks`](#popularity_ranks) · [`strongest_sectors`](#strongest_sectors) · [`investor_qa`](#investor_qa) · [`sentiment_scores`](#sentiment_scores) · [`hot_rank`](#hot_rank) · [`sector_bars`](#sector_bars) · [`sector_fund_flow`](#sector_fund_flow) · [`sector_fund_flow_ths`](#sector_fund_flow_ths) · [`news_headlines`](#news_headlines) · [`flash_news_wire`](#flash_news_wire) · [`economic_calendar`](#economic_calendar) · [`economic_events`](#economic_events) · [`market_holidays`](#market_holidays) |
-| **L8 风险合规** | [`pledge_stats`](#pledge_stats) · [`share_unlock_schedule`](#share_unlock_schedule) · [`regulatory_events`](#regulatory_events) |
-| **L9 衍生品** | [`futures_member_positions`](#futures_member_positions) · [`commodity_bars`](#commodity_bars) · [`futures_contracts`](#futures_contracts) · [`option_contracts`](#option_contracts) · [`futures_bars`](#futures_bars) · [`option_bars`](#option_bars) · [`futures_continuous`](#futures_continuous) · [`option_greeks`](#option_greeks) |
+| **L0 基础参考** | [`ts_fund_basic`](#ts_fund_basic) · [`ts_fund_company`](#ts_fund_company) · [`ts_fx_obasic`](#ts_fx_obasic) · [`ts_hk_basic`](#ts_hk_basic) · [`ts_hk_tradecal`](#ts_hk_tradecal) · [`ts_us_basic`](#ts_us_basic) · [`ts_us_etf_basic`](#ts_us_etf_basic) · [`ts_us_tradecal`](#ts_us_tradecal) · [`ts_etf_basic`](#ts_etf_basic) · [`ts_etf_index`](#ts_etf_index) · [`ts_index_basic`](#ts_index_basic) · [`ts_stock_basic`](#ts_stock_basic) · [`ts_bse_mapping`](#ts_bse_mapping) · [`ts_stock_company`](#ts_stock_company) · [`ts_trade_cal`](#ts_trade_cal) · [`ts_bak_basic`](#ts_bak_basic) · [`ts_new_share`](#ts_new_share) · [`instruments`](#instruments) · [`name_history`](#name_history) · [`convertible_bonds`](#convertible_bonds) · [`convertible_bond_coupons`](#convertible_bond_coupons) · [`executives`](#executives) · [`etf_profiles`](#etf_profiles) · [`trading_calendar`](#trading_calendar) · [`trading_status`](#trading_status) |
+| **L1 行情** | [`ts_bc_bestotcqt`](#ts_bc_bestotcqt) · [`ts_bc_otcqt`](#ts_bc_otcqt) · [`ts_cb_factor_pro`](#ts_cb_factor_pro) · [`ts_repo_daily`](#ts_repo_daily) · [`ts_fx_daily`](#ts_fx_daily) · [`ts_hk_daily`](#ts_hk_daily) · [`ts_us_daily`](#ts_us_daily) · [`ts_us_daily_adj`](#ts_us_daily_adj) · [`ts_stk_mins`](#ts_stk_mins) · [`ts_etf_mins`](#ts_etf_mins) · [`ts_idx_mins`](#ts_idx_mins) · [`ts_sw_mins`](#ts_sw_mins) · [`ts_stk_auction_o`](#ts_stk_auction_o) · [`ts_stk_auction_c`](#ts_stk_auction_c) · [`ts_stk_auction`](#ts_stk_auction) · [`ts_etf_auction`](#ts_etf_auction) · [`ts_weekly`](#ts_weekly) · [`ts_monthly`](#ts_monthly) · [`ts_index_weekly`](#ts_index_weekly) · [`ts_index_monthly`](#ts_index_monthly) · [`ts_stk_weekly_monthly`](#ts_stk_weekly_monthly) · [`ts_stk_week_month_adj`](#ts_stk_week_month_adj) · [`ts_bak_daily`](#ts_bak_daily) · [`ts_stk_nineturn`](#ts_stk_nineturn) · [`ts_stk_factor`](#ts_stk_factor) · [`ts_stk_factor_pro`](#ts_stk_factor_pro) · [`ts_idx_factor_pro`](#ts_idx_factor_pro) · [`ts_rt_etf_k`](#ts_rt_etf_k) · [`ts_rt_etf_min`](#ts_rt_etf_min) · [`ts_rt_etf_min_daily`](#ts_rt_etf_min_daily) · [`ts_rt_etf_sz_iopv`](#ts_rt_etf_sz_iopv) · [`ts_rt_sw_k`](#ts_rt_sw_k) · [`ts_rt_k`](#ts_rt_k) · [`ts_rt_min`](#ts_rt_min) · [`ts_rt_min_daily`](#ts_rt_min_daily) · [`ts_fund_adj`](#ts_fund_adj) · [`ts_adj_factor`](#ts_adj_factor) · [`ts_etf_limit`](#ts_etf_limit) · [`ts_daily`](#ts_daily) · [`ts_suspend_d`](#ts_suspend_d) · [`ts_fund_nav`](#ts_fund_nav) · [`ts_index_daily`](#ts_index_daily) · [`ts_fund_daily`](#ts_fund_daily) · [`convertible_bond_bars`](#convertible_bond_bars) · [`limit_prices`](#limit_prices) · [`daily_bars`](#daily_bars) · [`index_bars`](#index_bars) · [`minute_bars`](#minute_bars) · [`minute_bars_5m`](#minute_bars) · [`trade_ticks`](#trade_ticks) · [`quote_snapshots`](#quote_snapshots) · [`adj_factors`](#adj_factors) · [`minute_bars_15m`](#minute_bars_15m) · [`minute_bars_30m`](#minute_bars_15m) · [`minute_bars_60m`](#minute_bars_15m) · [`delisting_events`](#delisting_events) · [`delisting_evidence`](#delisting_evidence) · [`cell_decisions`](#cell_decisions) |
+| **L2 公司事件** | [`ts_fund_div`](#ts_fund_div) · [`ts_fund_manager`](#ts_fund_manager) · [`ts_csrc_fund_new`](#ts_csrc_fund_new) · [`ts_stk_seasoned`](#ts_stk_seasoned) · [`ts_stock_st`](#ts_stock_st) · [`ts_st`](#ts_st) · [`ts_dividend`](#ts_dividend) · [`ts_anns_d`](#ts_anns_d) · [`holder_trades`](#holder_trades) · [`share_repurchases`](#share_repurchases) · [`earnings_forecasts`](#earnings_forecasts) · [`investor_visits`](#investor_visits) · [`convertible_bond_calls`](#convertible_bond_calls) · [`convertible_bond_conversions`](#convertible_bond_conversions) · [`corporate_actions`](#corporate_actions) · [`announcement_index`](#announcement_index) · [`earnings_disclosure_schedule`](#earnings_disclosure_schedule) |
+| **L3 基本面** | [`ts_income`](#ts_income) · [`ts_balancesheet`](#ts_balancesheet) · [`ts_cashflow`](#ts_cashflow) · [`ts_express`](#ts_express) · [`ts_income_vip`](#ts_income_vip) · [`ts_balancesheet_vip`](#ts_balancesheet_vip) · [`ts_cashflow_vip`](#ts_cashflow_vip) · [`ts_express_vip`](#ts_express_vip) · [`ts_fina_indicator`](#ts_fina_indicator) · [`ts_top10_holders`](#ts_top10_holders) · [`ts_top10_floatholders`](#ts_top10_floatholders) · [`ts_stk_holdernumber`](#ts_stk_holdernumber) · [`ts_forecast_vip`](#ts_forecast_vip) · [`ts_fina_mainbz`](#ts_fina_mainbz) · [`ts_top10_cb_holders`](#ts_top10_cb_holders) · [`ts_hk_cashflow`](#ts_hk_cashflow) · [`ts_hk_fina_indicator`](#ts_hk_fina_indicator) · [`ts_us_income`](#ts_us_income) · [`business_segments`](#business_segments) · [`executive_compensation`](#executive_compensation) · [`financial_statement_items`](#financial_statement_items) · [`share_structure`](#share_structure) · [`shareholder_counts`](#shareholder_counts) · [`top_holders`](#top_holders) · [`valuation_metrics`](#valuation_metrics) · [`analyst_consensus`](#analyst_consensus) · [`broker_forecasts`](#broker_forecasts) |
+| **L4 资金面** | [`ts_fund_share`](#ts_fund_share) · [`ts_top_inst`](#ts_top_inst) · [`ts_moneyflow_cnt_ths`](#ts_moneyflow_cnt_ths) · [`ts_block_trade`](#ts_block_trade) · [`ts_slb_sec`](#ts_slb_sec) · [`ts_slb_len`](#ts_slb_len) · [`ts_slb_sec_detail`](#ts_slb_sec_detail) · [`ts_slb_len_mm`](#ts_slb_len_mm) · [`ts_cyq_chips`](#ts_cyq_chips) · [`ts_stk_ah_comparison`](#ts_stk_ah_comparison) · [`ts_broker_recommend`](#ts_broker_recommend) · [`ts_bond_blk`](#ts_bond_blk) · [`ts_bond_blk_detail`](#ts_bond_blk_detail) · [`ts_etf_share_size`](#ts_etf_share_size) · [`ts_daily_basic`](#ts_daily_basic) · [`ts_stock_hsgt`](#ts_stock_hsgt) · [`ts_margin`](#ts_margin) · [`ts_margin_detail`](#ts_margin_detail) · [`ts_margin_secs`](#ts_margin_secs) · [`ts_top_list`](#ts_top_list) · [`ts_moneyflow_hsgt`](#ts_moneyflow_hsgt) · [`ts_moneyflow_ind_ths`](#ts_moneyflow_ind_ths) · [`ts_moneyflow_mkt_dc`](#ts_moneyflow_mkt_dc) · [`fund_flow_tushare`](#fund_flow_tushare) · [`chip_distribution`](#chip_distribution) · [`northbound_top10`](#northbound_top10) · [`limit_events`](#limit_events) · [`hot_money_traders`](#hot_money_traders) · [`hot_money_trades`](#hot_money_trades) · [`limit_ladder`](#limit_ladder) · [`kpl_limit_ups`](#kpl_limit_ups) · [`fund_flow_ths_tushare`](#fund_flow_ths_tushare) · [`fund_flow`](#fund_flow) · [`margin_trading`](#margin_trading) · [`etf_shares`](#etf_shares) · [`northbound_holdings`](#northbound_holdings) · [`northbound_flows`](#northbound_flows) · [`dragon_tiger`](#dragon_tiger) · [`block_trades`](#block_trades) · [`institutional_holdings`](#institutional_holdings) · [`fund_flow_ths`](#fund_flow_ths) |
+| **L5 结构行业** | [`ts_etf_bs_sh_detail`](#ts_etf_bs_sh_detail) · [`ts_etf_bs_sz_detail`](#ts_etf_bs_sz_detail) · [`ts_fund_portfolio`](#ts_fund_portfolio) · [`ts_mkt_idx_bmk`](#ts_mkt_idx_bmk) · [`ts_index_dailybasic`](#ts_index_dailybasic) · [`ts_sw_daily`](#ts_sw_daily) · [`ts_ci_daily`](#ts_ci_daily) · [`ts_ci_index_weight_d`](#ts_ci_index_weight_d) · [`ts_dc_index`](#ts_dc_index) · [`ts_dc_member`](#ts_dc_member) · [`ts_dc_daily`](#ts_dc_daily) · [`ts_ths_daily`](#ts_ths_daily) · [`ts_tdx_index`](#ts_tdx_index) · [`ts_tdx_member`](#ts_tdx_member) · [`ts_tdx_daily`](#ts_tdx_daily) · [`ts_kpl_concept_cons`](#ts_kpl_concept_cons) · [`ts_index_classify`](#ts_index_classify) · [`ts_ths_index`](#ts_ths_index) · [`ts_index_member_all`](#ts_index_member_all) · [`ts_ci_index_member`](#ts_ci_index_member) · [`ts_index_weight`](#ts_index_weight) · [`ts_etf_sh_cons`](#ts_etf_sh_cons) · [`ts_etf_sz_cons`](#ts_etf_sz_cons) · [`sector_members`](#sector_members) · [`index_constituents`](#index_constituents) · [`industry_members`](#industry_members) · [`industry_index`](#industry_index) |
+| **L6 宏观** | [`ts_stk_account`](#ts_stk_account) · [`ts_cn_schedule`](#ts_cn_schedule) · [`ts_cn_gdp`](#ts_cn_gdp) · [`ts_cn_cpi`](#ts_cn_cpi) · [`ts_cn_ppi`](#ts_cn_ppi) · [`ts_cn_m`](#ts_cn_m) · [`ts_sf_month`](#ts_sf_month) · [`ts_cn_pmi`](#ts_cn_pmi) · [`ts_shibor`](#ts_shibor) · [`ts_shibor_quote`](#ts_shibor_quote) · [`ts_shibor_lpr`](#ts_shibor_lpr) · [`ts_hibor`](#ts_hibor) · [`ts_wz_index`](#ts_wz_index) · [`ts_index_global`](#ts_index_global) · [`ts_vix_index`](#ts_vix_index) · [`ts_fx_midrate`](#ts_fx_midrate) · [`ts_fx_reserves`](#ts_fx_reserves) · [`ts_gold_reserves`](#ts_gold_reserves) · [`ts_sdr_reserves`](#ts_sdr_reserves) · [`ts_us_pce`](#ts_us_pce) · [`ts_us_ppi`](#ts_us_ppi) · [`ts_us_tbr`](#ts_us_tbr) · [`ts_us_tltr`](#ts_us_tltr) · [`ts_us_trltr`](#ts_us_trltr) · [`ts_us_trycr`](#ts_us_trycr) · [`ts_us_tycr`](#ts_us_tycr) · [`ts_us_bp`](#ts_us_bp) · [`ts_us_hs`](#ts_us_hs) · [`ts_us_job_offers`](#ts_us_job_offers) · [`ts_us_unemployment`](#ts_us_unemployment) · [`ts_us_pmi`](#ts_us_pmi) · [`ts_stk_trend_kofia`](#ts_stk_trend_kofia) · [`ts_daily_info`](#ts_daily_info) · [`macro_indicators`](#macro_indicators) · [`market_breadth`](#market_breadth) |
+| **L7 舆情 / 轮动** | [`ts_eco_cal`](#ts_eco_cal) · [`ts_fintech_award`](#ts_fintech_award) · [`ts_news`](#ts_news) · [`ts_idx_anns`](#ts_idx_anns) · [`ts_npr`](#ts_npr) · [`ts_major_news`](#ts_major_news) · [`ts_cctv_news`](#ts_cctv_news) · [`ts_monetary_policy`](#ts_monetary_policy) · [`popularity_ranks`](#popularity_ranks) · [`strongest_sectors`](#strongest_sectors) · [`investor_qa`](#investor_qa) · [`sentiment_scores`](#sentiment_scores) · [`hot_rank`](#hot_rank) · [`sector_bars`](#sector_bars) · [`sector_fund_flow`](#sector_fund_flow) · [`sector_fund_flow_ths`](#sector_fund_flow_ths) · [`news_headlines`](#news_headlines) · [`flash_news_wire`](#flash_news_wire) · [`economic_calendar`](#economic_calendar) · [`economic_events`](#economic_events) · [`market_holidays`](#market_holidays) |
+| **L8 风险合规** | [`ts_share_float`](#ts_share_float) · [`ts_cb_rating`](#ts_cb_rating) · [`pledge_stats`](#pledge_stats) · [`share_unlock_schedule`](#share_unlock_schedule) · [`regulatory_events`](#regulatory_events) |
+| **L9 衍生品** | [`ts_ft_limit`](#ts_ft_limit) · [`ts_fut_adjfactor`](#ts_fut_adjfactor) · [`ts_fut_basic`](#ts_fut_basic) · [`ts_fut_daily`](#ts_fut_daily) · [`ts_fut_daily_adj`](#ts_fut_daily_adj) · [`ts_fut_inv_weekly`](#ts_fut_inv_weekly) · [`ts_fut_mapping`](#ts_fut_mapping) · [`ts_fut_settle`](#ts_fut_settle) · [`ts_fut_trade_cal`](#ts_fut_trade_cal) · [`ts_fut_trade_param_cfx`](#ts_fut_trade_param_cfx) · [`ts_fut_trade_param_dce`](#ts_fut_trade_param_dce) · [`ts_fut_trade_param_gfe`](#ts_fut_trade_param_gfe) · [`ts_fut_weekly_detail`](#ts_fut_weekly_detail) · [`ts_fut_weekly_monthly`](#ts_fut_weekly_monthly) · [`ts_fut_wsr`](#ts_fut_wsr) · [`ts_sge_basic`](#ts_sge_basic) · [`ts_sge_daily`](#ts_sge_daily) · [`futures_member_positions`](#futures_member_positions) · [`commodity_bars`](#commodity_bars) · [`futures_contracts`](#futures_contracts) · [`option_contracts`](#option_contracts) · [`futures_bars`](#futures_bars) · [`option_bars`](#option_bars) · [`futures_continuous`](#futures_continuous) · [`option_greeks`](#option_greeks) |
 
 <!-- schema-tier-index:end -->
 
@@ -1880,6 +1880,3399 @@ Tushare `stk_rewards` 高管薪酬与持股；需在 `[sources.tushare]` 配置�
 | source | string | 溯源列（腾讯、新浪或通达信） |
 | data_version | string |  |
 | fetched_at | timestamp |  |
+
+#### ts_fund_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 基金代码，保留市场后缀 |
+| trade_date | date | 交易日 |
+| open | float64 | 开盘价（元） |
+| high | float64 | 最高价（元） |
+| low | float64 | 最低价（元） |
+| close | float64 | 收盘价（元） |
+| pre_close | float64 | 前收盘价（元） |
+| change | float64 | 涨跌额（元） |
+| pct_chg | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（手，保留小数） |
+| amount | float64 | 成交额（千元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_sh_cons
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日 |
+| ts_code | string | 基金代码，保留市场后缀 |
+| con_code | string | 申赎清单成分代码，保留市场后缀 |
+| con_name | string | 成分名称 |
+| qty | int64 | 成分数量（股），可为零 |
+| sub_flag | string | 现金替代标志 |
+| cpr | float64 | 申购替代溢价率（%） |
+| rdr | float64 | 赎回替代折价率（%） |
+| sca | float64 | 现金替代金额（元） |
+| exchange | string | 成分所属市场代码 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_sz_cons
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日 |
+| ts_code | string | 基金代码，保留市场后缀 |
+| con_code | string | 申赎清单成分代码，保留市场后缀 |
+| con_name | string | 成分名称 |
+| qty | int64 | 成分数量（股），可为零 |
+| sub_flag | string | 现金替代标志 |
+| cpr | float64 | 申购替代保证金率（%） |
+| rdr | float64 | 赎回替代保证金率（%） |
+| sub_cc | float64 | 申购替代金额（元） |
+| red_cc | float64 | 赎回替代金额（元） |
+| exchange | string | 成分所属市场代码 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_news
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 按快讯来源、发布时间、标题和正文生成的标识 |
+| event_date | date | 快讯发布日（北京时间自然日） |
+| published_at | timestamp | 来源标注的发布时间（UTC）。采集时要求有时间，无法据此证明首次可见时间 |
+| src | string | 快讯来源代码。只采集 `sources.tushare.news_sources` 配置的来源 |
+| title | string | 快讯标题，可为空 |
+| content | string | 快讯正文 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 本次采集时间（UTC） |
+
+#### ts_anns_d
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 按公告日期、证券代码和链接生成的标识。同一附件可关联多个证券 |
+| event_date | date | 公告日期（北京时间自然日），可能与发布时间的当地日期不同 |
+| published_at | timestamp | 来源标注的发布时间（UTC），缺失或零点占位时为空，不能证明首次可见时间 |
+| ts_code | string | 证券代码，保留市场后缀，包括基金和债券 |
+| name | string | 证券简称，可为空 |
+| title | string | 公告标题 |
+| url | string | 公告详情页或附件链接 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 本次采集时间（UTC） |
+
+#### ts_idx_anns
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 按公告日期、发布机构、类型、标题和链接生成的标识 |
+| event_date | date | 指数公告日期（北京时间自然日）。成分调整生效日需另行核实 |
+| published_at | timestamp | 发布时间（UTC）。接口只提供日期，此列为空，无法据此判断首次可见时间 |
+| publisher | string | 指数公告发布机构，对应接口的 `source` 字段 |
+| type | string | 公告类型 |
+| title | string | 公告标题 |
+| url | string | 公告链接，可为空 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 本次采集时间（UTC） |
+
+#### ts_npr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 按发布日期、时间、标题、文号和发布机构生成的标识，补录正文不改变标识 |
+| event_date | date | 政策发布日期（北京时间自然日） |
+| published_at | timestamp | 来源标注的发布时间（UTC），只有日期时为空，不能证明首次可见时间 |
+| title | string | 政策标题 |
+| pcode | string | 发文字号，可为空 |
+| puborg | string | 发布机构 |
+| ptype | string | 政策类型 |
+| url | string | 原文链接，可为空 |
+| content_html | string | 政策正文原始 HTML，可为空。缺少正文时保留索引 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 本次采集时间（UTC） |
+
+#### ts_fund_adj
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| adj_factor | float64 | 基金复权因子 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_adj_factor
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| adj_factor | float64 | 复权因子 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_share_size
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| total_share | float64 | 基金份额（来源原单位） |
+| total_size | float64 | 基金规模（来源原单位） |
+| nav | float64 | 单位净值（元） |
+| close | float64 | 收盘值（元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_limit
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| up_limit | float64 | 涨停价（元） |
+| down_limit | float64 | 跌停价（元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值（元） |
+| high | float64 | 最高值（元） |
+| low | float64 | 最低值（元） |
+| close | float64 | 收盘值（元） |
+| pre_close | float64 | 前收盘值（元） |
+| change | float64 | 涨跌额（元） |
+| pct_chg | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（手） |
+| amount | float64 | 成交额（千元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_daily_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| turnover_rate | float64 | 换手率（%） |
+| turnover_rate_f | float64 | 自由流通股换手率（%） |
+| dv_ratio | float64 | 股息率（%） |
+| dv_ttm | float64 | 过去十二个月股息率（%） |
+| volume_ratio | float64 | 量比 |
+| pe | float64 | 市盈率 |
+| pe_ttm | float64 | 滚动市盈率 |
+| pb | float64 | 市净率 |
+| ps | float64 | 市销率 |
+| ps_ttm | float64 | 滚动市销率 |
+| total_share | float64 | 总股本（万股） |
+| float_share | float64 | 流通股本（万股） |
+| free_share | float64 | 自由流通股本（万股） |
+| total_mv | float64 | 总市值（万元） |
+| circ_mv | float64 | 流通市值（万元） |
+| close | float64 | 收盘值（元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_suspend_d
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| suspend_timing | string | 停牌时段 |
+| suspend_type | string | 停复牌类型 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stock_hsgt
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| type | string | 互联互通类别 |
+| name | string | 名称 |
+| type_name | string | 类型名称 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_daily_info
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| ts_name | string | 交易分类名称 |
+| exchange | string | 交易所 |
+| com_count | int64 | 挂牌公司数 |
+| total_share | float64 | 总股本（来源原单位） |
+| float_share | float64 | 流通股本（来源原单位） |
+| total_mv | float64 | 总市值（来源原单位） |
+| float_mv | float64 | 流通市值（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| trans_count | float64 | 成交笔数（来源原单位） |
+| pe | float64 | 市盈率 |
+| tr | float64 | 换手率（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_dailybasic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| turnover_rate | float64 | 换手率（%） |
+| pe_ttm | float64 | 滚动市盈率 |
+| pb | float64 | 市净率 |
+| total_mv | float64 | 总市值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_sw_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| open | float64 | 开盘值（点） |
+| high | float64 | 最高值（点） |
+| low | float64 | 最低值（点） |
+| close | float64 | 收盘值（点） |
+| change | float64 | 涨跌额（点） |
+| pct_change | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| pe | float64 | 市盈率 |
+| pb | float64 | 市净率 |
+| float_mv | float64 | 流通市值（来源原单位） |
+| total_mv | float64 | 总市值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_ci_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值（点） |
+| high | float64 | 最高值（点） |
+| low | float64 | 最低值（点） |
+| close | float64 | 收盘值（点） |
+| change | float64 | 涨跌额（点） |
+| pct_change | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| pre_close | float64 | 前收盘值（点） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_ci_index_weight_d
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| con_code | string | 成分代码 |
+| index_type | string | 指数类别 |
+| weight | float64 | 成分权重（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_dc_index
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| up_num | int64 | 上涨家数 |
+| down_num | int64 | 下跌家数 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_dc_member
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| con_code | string | 成分代码 |
+| name | string | 来源名称字段 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_dc_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| close | float64 | 收盘值（点） |
+| pct_change | float64 | 涨跌幅（%） |
+| amount | float64 | 成交额（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_ths_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| close | float64 | 收盘值（点） |
+| pct_change | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_tdx_index
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| idx_type | string | 板块类别 |
+| idx_count | int64 | 成分数量 |
+| total_share | float64 | 总股本（来源原单位） |
+| float_share | float64 | 流通股本（来源原单位） |
+| total_mv | float64 | 总市值（来源原单位） |
+| float_mv | float64 | 流通市值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_tdx_member
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| con_code | string | 成分代码 |
+| con_name | string | 成分名称 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_tdx_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| up_num | int64 | 上涨家数 |
+| down_num | int64 | 下跌家数 |
+| limit_up_num | int64 | 涨停家数 |
+| limit_down_num | int64 | 跌停家数 |
+| open | float64 | 开盘值（点） |
+| high | float64 | 最高值（点） |
+| low | float64 | 最低值（点） |
+| close | float64 | 收盘值（点） |
+| change | float64 | 涨跌额（点） |
+| pct_change | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| pre_close | float64 | 前收盘值（点） |
+| vol_ratio | float64 | 量比 |
+| pe | float64 | 市盈率 |
+| pb | float64 | 市净率 |
+| turnover_rate | float64 | 换手率（%） |
+| swing | float64 | 振幅（%） |
+| float_mv | float64 | 流通市值（来源原单位） |
+| ab_total_mv | float64 | A、B 股总市值（来源原单位） |
+| float_share | float64 | 流通股本（来源原单位） |
+| total_share | float64 | 总股本（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_kpl_concept_cons
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| con_name | string | 成分名称 |
+| con_code | string | 成分代码 |
+| desc | string | 成分说明 |
+| hot_num | int64 | 热度值 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_margin
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| exchange_id | string | 交易所代码 |
+| rzye | float64 | 融资余额（元） |
+| rzmre | float64 | 融资买入额（元） |
+| rzche | float64 | 融资偿还额（元） |
+| rqye | float64 | 融券余额（元） |
+| rzrqye | float64 | 融资融券余额（元） |
+| rqyl | float64 | 融券余量（股） |
+| rqmcl | float64 | 融券卖出量（股） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_margin_detail
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| rzye | float64 | 融资余额（元） |
+| rzmre | float64 | 融资买入额（元） |
+| rzche | float64 | 融资偿还额（元） |
+| rqye | float64 | 融券余额（元） |
+| rzrqye | float64 | 融资融券余额（元） |
+| rqyl | float64 | 融券余量（股） |
+| rqmcl | float64 | 融券卖出量（股） |
+| rqchl | float64 | 融券偿还量（股） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_margin_secs
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| exchange | string | 交易所 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_top_list
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| reason | string | 上榜原因 |
+| close | float64 | 收盘值（元） |
+| amount | float64 | 成交额（元） |
+| l_sell | float64 | 龙虎榜卖出额（元） |
+| l_buy | float64 | 龙虎榜买入额（元） |
+| l_amount | float64 | 龙虎榜成交额（元） |
+| net_amount | float64 | 龙虎榜净买入额（元） |
+| float_values | float64 | 流通市值（元） |
+| pct_change | float64 | 涨跌幅（%） |
+| turnover_rate | float64 | 换手率（%） |
+| net_rate | float64 | 净额占比（%） |
+| amount_rate | float64 | 成交额占比（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_moneyflow_hsgt
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ggt_ss | float64 | 港股通（沪）（百万元） |
+| ggt_sz | float64 | 港股通（深）（百万元） |
+| hgt | float64 | 沪股通（百万元） |
+| sgt | float64 | 深股通（百万元） |
+| north_money | float64 | 北向资金（百万元） |
+| south_money | float64 | 南向资金（百万元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_moneyflow_ind_ths
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| industry | string | 行业 |
+| lead_stock | string | 领涨股 |
+| company_num | int64 | 公司数量 |
+| close | float64 | 收盘值（点） |
+| close_price | float64 | 领涨股收盘价（元） |
+| pct_change | float64 | 涨跌幅（%） |
+| pct_change_stock | float64 | 个股涨跌幅（%） |
+| net_buy_amount | float64 | 净买入额（亿元） |
+| net_sell_amount | float64 | 净卖出额（亿元） |
+| net_amount | float64 | 净额（亿元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_moneyflow_mkt_dc
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| close_sh | float64 | 上证指数收盘值（点） |
+| close_sz | float64 | 深证成指收盘值（点） |
+| pct_change_sh | float64 | 上证指数涨跌幅（%） |
+| pct_change_sz | float64 | 深证成指涨跌幅（%） |
+| net_amount | float64 | 净额（来源原单位） |
+| buy_elg_amount | float64 | 超大单净流入（来源原单位） |
+| buy_lg_amount | float64 | 大单净流入（来源原单位） |
+| buy_md_amount | float64 | 中单净流入（来源原单位） |
+| buy_sm_amount | float64 | 小单净流入（来源原单位） |
+| net_amount_rate | float64 | 净额占比（%） |
+| buy_elg_amount_rate | float64 | 超大单净流入占比（%） |
+| buy_lg_amount_rate | float64 | 大单净流入占比（%） |
+| buy_md_amount_rate | float64 | 中单净流入占比（%） |
+| buy_sm_amount_rate | float64 | 小单净流入占比（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| extname | string | 基金扩位简称 |
+| index_code | string | 指数代码 |
+| index_name | string | 指数名称 |
+| list_status | string | 上市状态 |
+| exchange | string | 交易所 |
+| etf_type | string | ETF 类别 |
+| list_date | date | 上市日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_index
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| indx_name | string | 跟踪指数名称 |
+| pub_date | date | 发布日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| publisher | string | 发布机构 |
+| category | string | 类别 |
+| market | string | 市场 |
+| list_date | date | 指数发布日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stock_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| market | string | 市场 |
+| exchange | string | 交易所 |
+| list_status | string | 上市状态 |
+| list_date | date | 上市日期 |
+| delist_date | date | 退市日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bse_mapping
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| o_code | string | 旧证券代码 |
+| n_code | string | 新证券代码 |
+| name | string | 名称 |
+| list_date | date | 上市日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stock_company
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| com_name | string | 公司名称 |
+| com_id | string | 公司标识 |
+| province | string | 省份 |
+| city | string | 城市 |
+| website | string | 公司网站 |
+| main_business | string | 主营业务 |
+| exchange | string | 交易所 |
+| setup_date | date | 成立日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_classify
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| index_code | string | 指数代码 |
+| industry_name | string | 行业名称 |
+| level | string | 行业层级 |
+| industry_code | string | 行业代码 |
+| is_pub | string | 是否发布指数 |
+| parent_code | string | 上级代码 |
+| src | string | 分类版本 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_ths_index
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| type | string | 类型代码 |
+| list_date | date | 板块发布日期 |
+| count | int64 | 成分数量 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_member_all
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| l1_code | string | 一级行业代码 |
+| l1_name | string | 一级行业名称 |
+| l2_code | string | 二级行业代码 |
+| l2_name | string | 二级行业名称 |
+| l3_code | string | 三级行业代码 |
+| l3_name | string | 三级行业名称 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| is_new | string | 来源的最新标记 |
+| in_date | date | 纳入日期 |
+| out_date | date | 剔除日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_ci_index_member
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| l1_code | string | 一级行业代码 |
+| l1_name | string | 一级行业名称 |
+| l2_code | string | 二级行业代码 |
+| l2_name | string | 二级行业名称 |
+| l3_code | string | 三级行业代码 |
+| l3_name | string | 三级行业名称 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| is_new | string | 来源的最新标记 |
+| in_date | date | 纳入日期 |
+| out_date | date | 剔除日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_nav
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| nav_date | date | 净值日期 |
+| ann_date | date | 净值公告日，区别于净值日期 |
+| unit_nav | float64 | 基金单位净值（元） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| open | float64 | 开盘值（点） |
+| high | float64 | 最高值（点） |
+| low | float64 | 最低值（点） |
+| close | float64 | 收盘值（点） |
+| pre_close | float64 | 前收盘值（点） |
+| change | float64 | 涨跌额（点） |
+| pct_chg | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_weight
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| index_code | string | 指数代码 |
+| con_code | string | 成分代码 |
+| trade_date | date | 交易日期 |
+| weight | float64 | 成分权重（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_trade_cal
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| exchange | string | 交易所 |
+| cal_date | date | 日历日期 |
+| pretrade_date | date | 前一交易日 |
+| is_open | int64 | 是否开市 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_st
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| st_type | string | 风险警示类别 |
+| st_reason | string | 风险警示原因 |
+| st_explain | string | 风险警示说明 |
+| imp_date | date | 实施日期 |
+| pub_date | date | 发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_new_share
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| sub_code | string | 申购代码 |
+| name | string | 名称 |
+| ipo_date | date | 申购日 |
+| issue_date | date | 发行日期 |
+| price | float64 | 发行价格（元） |
+| pe | float64 | 市盈率 |
+| amount | float64 | 发行总量（来源原单位） |
+| market_amount | float64 | 网上发行量（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_dividend
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| div_proc | string | 分配进度 |
+| ann_date | date | 公告日 |
+| end_date | date | 报告期末 |
+| record_date | date | 股权登记日 |
+| ex_date | date | 除权除息日 |
+| pay_date | date | 派息日 |
+| div_listdate | date | 红股上市日 |
+| imp_ann_date | date | 实施公告日 |
+| stk_div | float64 | 每股送转 |
+| stk_bo_rate | float64 | 每股送股 |
+| stk_co_rate | float64 | 每股转增 |
+| cash_div | float64 | 每股派息（税后） |
+| cash_div_tax | float64 | 每股派息（税前） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_major_news
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 事件标识 |
+| event_date | date | 北京时间对应的日历日期 |
+| published_at | timestamp | 来源提供的发布时间转为 UTC。只有日期时为空，不能据此判断首次可见时间 |
+| src | string | 新闻来源 |
+| title | string | 标题 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cctv_news
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 事件标识 |
+| event_date | date | 北京时间对应的日历日期 |
+| published_at | timestamp | 来源提供的发布时间转为 UTC。只有日期时为空，不能据此判断首次可见时间 |
+| title | string | 标题 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_monetary_policy
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| event_id | string | 事件标识 |
+| event_date | date | 北京时间对应的日历日期 |
+| published_at | timestamp | 来源提供的发布时间转为 UTC。只有日期时为空，不能据此判断首次可见时间 |
+| title | string | 标题 |
+| url | string | 报告页面链接 |
+| pdf_url | string | 报告 PDF 链接 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_bs_sh_detail
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| etf_name | string | ETF 名称 |
+| comp_name | string | 公司名称 |
+| publish_iopv | string | 是否公布参考净值 |
+| creation_redemption | string | 申购赎回状态 |
+| etf_class | string | ETF 类别 |
+| trade_date | date | 交易日期 |
+| ann_date | date | 公告日 |
+| pre_cash_component | float64 | 前一日现金差额（来源原单位） |
+| navpercu | float64 | 每个申赎单位的净值（来源原单位） |
+| nav | float64 | 单位净值（来源原单位） |
+| estimated_cash_component | float64 | 预估现金差额（来源原单位） |
+| max_cash_ratio | float64 | 现金替代比例上限（来源原单位） |
+| creation_limit | float64 | 申购上限（来源原单位） |
+| redemption_limit | float64 | 赎回上限（来源原单位） |
+| creation_redemption_unit | float64 | 最小申赎单位（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_bs_sz_detail
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| etf_name | string | ETF 名称 |
+| comp_name | string | 公司名称 |
+| publish_iopv | string | 是否公布参考净值 |
+| creation_redemption | string | 申购赎回状态 |
+| trade_date | date | 交易日期 |
+| ann_date | date | 公告日 |
+| pre_cash_component | float64 | 前一日现金差额（来源原单位） |
+| navpercu | float64 | 每个申赎单位的净值（来源原单位） |
+| nav | float64 | 单位净值（来源原单位） |
+| estimated_cash_component | float64 | 预估现金差额（来源原单位） |
+| max_cash_ratio | float64 | 现金替代比例上限（来源原单位） |
+| creation_limit | float64 | 申购上限（来源原单位） |
+| redemption_limit | float64 | 赎回上限（来源原单位） |
+| creation_redemption_unit | float64 | 最小申赎单位（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_portfolio
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| symbol | string | 持仓证券代码 |
+| ann_date | date | 公告日 |
+| end_date | date | 报告期末 |
+| mkv | float64 | 期末市值（来源原单位） |
+| amount | float64 | 持有数量（来源原单位） |
+| stk_mkv_ratio | float64 | 占股票市值比例（来源原单位） |
+| stk_float_ratio | float64 | 持股占流通股比例（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_div
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| ann_date | date | 公告日 |
+| record_date | date | 股权登记日 |
+| ex_date | date | 除权除息日 |
+| pay_date | date | 派息日 |
+| div_cash | float64 | 每份分红（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_share
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| fd_share | float64 | 基金份额（万股） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| management | string | 基金管理人 |
+| fund_type | string | 基金类型 |
+| benchmark | string | 业绩比较基准 |
+| market | string | 市场 |
+| status | string | 状态 |
+| list_date | date | 上市日期 |
+| found_date | date | 成立日 |
+| due_date | date | 到期日 |
+| delist_date | date | 退市日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_company
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| name | string | 名称 |
+| shortname | string | 简称 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fund_manager
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 基金经理姓名 |
+| ann_date | date | 公告日 |
+| begin_date | date | 开始日期 |
+| end_date | date | 任职结束日期 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_mkt_idx_bmk
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| symbol | string | 基准代码 |
+| name | string | 名称 |
+| fullname | string | 全称 |
+| bmk_level | string | 基准层级 |
+| bmk_type | string | 基准类型 |
+| bmk_src | string | 基准来源 |
+| idx_type | string | 板块类别 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_csrc_fund_new
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| company | string | 公司名称 |
+| fund_name | string | 基金名称 |
+| status | string | 状态 |
+| report_date | date | 申报日期 |
+| status_date | date | 状态变更日 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_top_inst
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exalter | string | 营业部名称 |
+| side | string | 方向 |
+| reason | string | 上榜原因 |
+| trade_date | date | 交易日期 |
+| buy | float64 | 买入额（来源原单位） |
+| buy_rate | float64 | 买入占比（来源原单位） |
+| sell | float64 | 卖出额（来源原单位） |
+| sell_rate | float64 | 卖出占比（来源原单位） |
+| net_buy | float64 | 净买入额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_moneyflow_cnt_ths
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| trade_date | date | 交易日期 |
+| net_amount | float64 | 净额（来源原单位） |
+| company_num | int64 | 公司数量 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_block_trade
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| buyer | string | 买方 |
+| seller | string | 卖方 |
+| trade_date | date | 交易日期 |
+| price | float64 | 成交价格（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 金额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_slb_sec
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| trade_date | date | 交易日期 |
+| ope_inv | float64 | 期初余量（来源原单位） |
+| lent_qnt | float64 | 出借数量（来源原单位） |
+| cls_inv | float64 | 期末余量（来源原单位） |
+| end_bal | float64 | 期末余额（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_slb_len
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| ob | float64 | 期初余额（来源原单位） |
+| auc_amount | float64 | 竞价金额（来源原单位） |
+| repo_amount | float64 | 回购金额（来源原单位） |
+| repay_amount | float64 | 偿还金额（来源原单位） |
+| cb | float64 | 期末余额（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_slb_sec_detail
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| tenor | string | 期限 |
+| trade_date | date | 交易日期 |
+| fee_rate | float64 | 费率（来源原单位） |
+| lent_qnt | float64 | 出借数量（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_slb_len_mm
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| trade_date | date | 交易日期 |
+| ope_inv | float64 | 期初余量（来源原单位） |
+| lent_qnt | float64 | 出借数量（来源原单位） |
+| cls_inv | float64 | 期末余量（来源原单位） |
+| end_bal | float64 | 期末余额（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cyq_chips
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| price | float64 | 成本价格（元） |
+| percent | float64 | 比例（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_account
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| weekly_new | float64 | 本周新增开户（来源原单位） |
+| total | float64 | 累计账户数（来源原单位） |
+| weekly_hold | float64 | 本周持仓账户（来源原单位） |
+| weekly_trade | float64 | 本周交易账户（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_ah_comparison
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| hk_code | string | 港股代码 |
+| hk_name | string | 港股名称 |
+| name | string | 名称 |
+| trade_date | date | 交易日期 |
+| hk_pct_chg | float64 | 港股涨跌幅（来源原单位） |
+| hk_close | float64 | 港股收盘价（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| pct_chg | float64 | 涨跌幅（来源原单位） |
+| ah_comparison | float64 | A 股与 H 股比价（来源原单位） |
+| ah_premium | float64 | A 股相对 H 股溢价（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_broker_recommend
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| broker | string | 券商 |
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_income
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| report_type | string | 报表类型 |
+| comp_type | string | 公司类别 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| f_ann_date | date | 实际公告日期 |
+| total_revenue | float64 | 营业总收入（来源原单位） |
+| revenue | float64 | 营业收入（来源原单位） |
+| operate_profit | float64 | 营业利润（来源原单位） |
+| total_profit | float64 | 利润总额（来源原单位） |
+| n_income | float64 | 净利润（来源原单位） |
+| n_income_attr_p | float64 | 归属母公司股东的净利润（来源原单位） |
+| basic_eps | float64 | 基本每股收益（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_balancesheet
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| report_type | string | 报表类型 |
+| comp_type | string | 公司类别 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| f_ann_date | date | 实际公告日期 |
+| total_assets | float64 | 总资产（来源原单位） |
+| total_liab | float64 | 负债合计（来源原单位） |
+| total_hldr_eqy_exc_min_int | float64 | 归属母公司的所有者权益（来源原单位） |
+| money_cap | float64 | 货币资金（来源原单位） |
+| total_cur_assets | float64 | 流动资产合计（来源原单位） |
+| total_cur_liab | float64 | 流动负债合计（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cashflow
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| report_type | string | 报表类型 |
+| comp_type | string | 公司类别 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| f_ann_date | date | 实际公告日期 |
+| n_cashflow_act | float64 | 经营活动现金流量净额（来源原单位） |
+| n_cashflow_inv_act | float64 | 投资活动现金流量净额（来源原单位） |
+| n_cash_flows_fnc_act | float64 | 筹资活动现金流量净额（来源原单位） |
+| n_incr_cash_cash_equ | float64 | 现金及现金等价物净增加额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_express
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| perf_summary | string | 业绩摘要 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| revenue | float64 | 营业收入（来源原单位） |
+| operate_profit | float64 | 营业利润（来源原单位） |
+| total_profit | float64 | 利润总额（来源原单位） |
+| n_income | float64 | 净利润（来源原单位） |
+| total_assets | float64 | 总资产（来源原单位） |
+| total_hldr_eqy_exc_min_int | float64 | 归属母公司的所有者权益（来源原单位） |
+| diluted_eps | float64 | 稀释每股收益（来源原单位） |
+| diluted_roe | float64 | 摊薄净资产收益率（来源原单位） |
+| yoy_net_profit | float64 | 净利润同比变化（来源原单位） |
+| bps | float64 | 每股净资产（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_income_vip
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| report_type | string | 报表类型 |
+| comp_type | string | 公司类别 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| f_ann_date | date | 实际公告日期 |
+| total_revenue | float64 | 营业总收入（来源原单位） |
+| revenue | float64 | 营业收入（来源原单位） |
+| operate_profit | float64 | 营业利润（来源原单位） |
+| total_profit | float64 | 利润总额（来源原单位） |
+| n_income | float64 | 净利润（来源原单位） |
+| n_income_attr_p | float64 | 归属母公司股东的净利润（来源原单位） |
+| basic_eps | float64 | 基本每股收益（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_balancesheet_vip
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| report_type | string | 报表类型 |
+| comp_type | string | 公司类别 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| f_ann_date | date | 实际公告日期 |
+| total_assets | float64 | 总资产（来源原单位） |
+| total_liab | float64 | 负债合计（来源原单位） |
+| total_hldr_eqy_exc_min_int | float64 | 归属母公司的所有者权益（来源原单位） |
+| money_cap | float64 | 货币资金（来源原单位） |
+| total_cur_assets | float64 | 流动资产合计（来源原单位） |
+| total_cur_liab | float64 | 流动负债合计（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cashflow_vip
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| report_type | string | 报表类型 |
+| comp_type | string | 公司类别 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| f_ann_date | date | 实际公告日期 |
+| n_cashflow_act | float64 | 经营活动现金流量净额（来源原单位） |
+| n_cashflow_inv_act | float64 | 投资活动现金流量净额（来源原单位） |
+| n_cash_flows_fnc_act | float64 | 筹资活动现金流量净额（来源原单位） |
+| n_incr_cash_cash_equ | float64 | 现金及现金等价物净增加额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_express_vip
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| perf_summary | string | 业绩摘要 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| revenue | float64 | 营业收入（来源原单位） |
+| operate_profit | float64 | 营业利润（来源原单位） |
+| total_profit | float64 | 利润总额（来源原单位） |
+| n_income | float64 | 净利润（来源原单位） |
+| total_assets | float64 | 总资产（来源原单位） |
+| total_hldr_eqy_exc_min_int | float64 | 归属母公司的所有者权益（来源原单位） |
+| diluted_eps | float64 | 稀释每股收益（来源原单位） |
+| diluted_roe | float64 | 摊薄净资产收益率（来源原单位） |
+| yoy_net_profit | float64 | 净利润同比变化（来源原单位） |
+| bps | float64 | 每股净资产（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fina_indicator
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| update_flag | string | 来源更新标记 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| eps | float64 | 每股收益（来源原单位） |
+| roe | float64 | 净资产收益率（来源原单位） |
+| grossprofit_margin | float64 | 销售毛利率（来源原单位） |
+| netprofit_margin | float64 | 销售净利率（来源原单位） |
+| debt_to_assets | float64 | 资产负债率（来源原单位） |
+| current_ratio | float64 | 流动比率（来源原单位） |
+| ocfps | float64 | 每股经营现金流量（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_top10_holders
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| holder_name | string | 持有人名称 |
+| holder_type | string | 持有人类别 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| hold_amount | float64 | 持有数量（来源原单位） |
+| hold_ratio | float64 | 持有比例（来源原单位） |
+| hold_float_ratio | float64 | 占流通股本比例（来源原单位） |
+| hold_change | float64 | 持有量变化（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_top10_floatholders
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| holder_name | string | 持有人名称 |
+| holder_type | string | 持有人类别 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| hold_amount | float64 | 持有数量（来源原单位） |
+| hold_ratio | float64 | 持有比例（来源原单位） |
+| hold_float_ratio | float64 | 占流通股本比例（来源原单位） |
+| hold_change | float64 | 持有量变化（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_share_float
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| holder_name | string | 持有人名称 |
+| share_type | string | 股份类型 |
+| ann_date | date | 公告日 |
+| float_date | date | 上市流通日期 |
+| float_share | float64 | 流通股本（来源原单位） |
+| float_ratio | float64 | 解禁比例（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_holdernumber
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| ann_date | date | 公告日 |
+| end_date | date | 报告期末 |
+| holder_num | int64 | 持有人数量 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_seasoned
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| fo_type | string | 增发方式 |
+| cur_stage | string | 当前阶段 |
+| fo_purpose | string | 增发用途 |
+| fo_investor | string | 增发对象 |
+| pricing_method | string | 定价方式 |
+| update_flag | string | 来源更新标记 |
+| ann_date | date | 公告日 |
+| first_ann_date | date | 首次公告日 |
+| board_approval_dt | date | 董事会通过日期 |
+| sh_approval_dt | date | 股东大会通过日期 |
+| csrc_approval_dt | date | 证监会批准日 |
+| new_share_list_dt | date | 新增股份上市日期 |
+| fo_vol_high | float64 | 增发数量上限（来源原单位） |
+| fo_vol_low | float64 | 增发数量下限（来源原单位） |
+| fo_price_high | float64 | 增发价格上限（来源原单位） |
+| fo_price_low | float64 | 增发价格下限（来源原单位） |
+| fo_raise_total | float64 | 计划募集总额（来源原单位） |
+| fo_price_act | float64 | 实际增发价格（来源原单位） |
+| fo_vol_act | float64 | 实际增发数量（来源原单位） |
+| fo_raise_total_act | float64 | 实际募集总额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_forecast_vip
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| type | string | 类型代码 |
+| summary | string | 摘要 |
+| change_reason | string | 变动原因 |
+| end_date | date | 报告期末 |
+| ann_date | date | 公告日 |
+| first_ann_date | date | 首次公告日 |
+| p_change_min | float64 | 业绩变动下限（来源原单位） |
+| p_change_max | float64 | 业绩变动上限（来源原单位） |
+| net_profit_min | float64 | 预计净利润下限（来源原单位） |
+| net_profit_max | float64 | 预计净利润上限（来源原单位） |
+| last_parent_net | float64 | 上年同期归母净利润（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fina_mainbz
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| type | string | 类型代码 |
+| bz_item | string | 业务项目 |
+| curr_type | string | 币种 |
+| end_date | date | 报告期末 |
+| bz_sales | float64 | 主营收入（来源原单位） |
+| bz_profit | float64 | 主营利润（来源原单位） |
+| bz_cost | float64 | 主营成本（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bc_bestotcqt
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| best_buy_price | float64 | 最优买价（来源原单位） |
+| best_sell_price | float64 | 最优卖价（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bc_otcqt
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| bank | string | 银行 |
+| qt_time | string | 来源提供的报价时间，保留原始文本 |
+| trade_date | date | 交易日期 |
+| buy_price | float64 | 买入报价（来源原单位） |
+| sell_price | float64 | 卖出报价（来源原单位） |
+| buy_yield | float64 | 买入到期收益率（%） |
+| sell_yield | float64 | 卖出到期收益率（%） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bond_blk
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| trade_date | date | 交易日期 |
+| price | float64 | 成交价格（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 金额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bond_blk_detail
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| buy_dp | string | 买方营业部 |
+| sell_dp | string | 卖方营业部 |
+| trade_date | date | 交易日期 |
+| price | float64 | 成交价格（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 金额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cb_factor_pro
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| change | float64 | 涨跌额（来源原单位） |
+| pct_change | float64 | 涨跌幅（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| ma_bfq_5 | float64 | 未复权 5 期均线（来源原单位） |
+| ma_bfq_20 | float64 | 未复权 20 期均线（来源原单位） |
+| ma_bfq_60 | float64 | 未复权 60 期均线（来源原单位） |
+| rsi_bfq_12 | float64 | 未复权 12 期相对强弱指数（来源原单位） |
+| macd_bfq | float64 | 未复权 MACD 柱值（来源原单位） |
+| macd_dif_bfq | float64 | 未复权 MACD 差离值（来源原单位） |
+| macd_dea_bfq | float64 | 未复权 MACD 信号线（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cb_rating
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| rating_com_name | string | 评级机构名称 |
+| rating_way | string | 评级方式 |
+| rating_type | string | 评级类型 |
+| rating | string | 信用评级 |
+| rating_outlook | string | 评级展望 |
+| ann_date | date | 公告日 |
+| rating_date | date | 评级日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_repo_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| repo_maturity | string | 回购期限 |
+| trade_date | date | 交易日期 |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| weight | float64 | 加权值（来源原单位） |
+| weight_r | float64 | 加权回购利率指标（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| num | int64 | 成交笔数 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_top10_cb_holders
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| holder_rank | string | 持有人名次 |
+| holder_name | string | 持有人名称 |
+| end_date | date | 报告期末 |
+| hold_amount | float64 | 持有数量（来源原单位） |
+| hold_ratio | float64 | 持有比例（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_ft_limit
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| cont | string | 合约标识 |
+| exchange | string | 交易所 |
+| trade_date | date | 交易日期 |
+| up_limit | float64 | 涨停价（来源原单位） |
+| down_limit | float64 | 跌停价（来源原单位） |
+| m_ratio | float64 | 保证金比例（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_adjfactor
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exchange | string | 交易所 |
+| trade_date | date | 交易日期 |
+| adj_factor | float64 | 复权因子（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| symbol | string | 合约代码 |
+| exchange | string | 交易所 |
+| name | string | 名称 |
+| fut_code | string | 期货品种代码 |
+| trade_unit | string | 交易单位 |
+| quote_unit | string | 报价单位 |
+| quote_unit_desc | string | 报价单位说明 |
+| d_mode_desc | string | 交割方式说明 |
+| d_month | string | 交割月份 |
+| list_date | date | 上市日期 |
+| delist_date | date | 退市日期 |
+| last_ddate | date | 最后交割日 |
+| multiplier | float64 | 合约乘数（来源原单位） |
+| per_unit | float64 | 每手数量（来源原单位） |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| pre_settle | float64 | 前结算价（来源原单位） |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| settle | float64 | 结算价（来源原单位） |
+| change1 | float64 | 来源涨跌值一（来源原单位） |
+| change2 | float64 | 来源涨跌值二（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| oi | float64 | 持仓量（来源原单位） |
+| oi_chg | float64 | 持仓变化（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_daily_adj
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exchange | string | 交易所 |
+| trade_date | date | 交易日期 |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| pre_settle | float64 | 前结算价（来源原单位） |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| settle | float64 | 结算价（来源原单位） |
+| change1 | float64 | 来源涨跌值一（来源原单位） |
+| change2 | float64 | 来源涨跌值二（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| oi | float64 | 持仓量（来源原单位） |
+| oi_chg | float64 | 持仓变化（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_inv_weekly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| fut_name | string | 期货品种名称 |
+| exchange | string | 交易所 |
+| area | string | 所在地 |
+| warehouse | string | 仓库 |
+| grade | string | 品级 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| pre_total | float64 | 上期库存合计（来源原单位） |
+| pre_futures | float64 | 上期期货库存（来源原单位） |
+| cur_total | float64 | 本期库存合计（来源原单位） |
+| cur_futures | float64 | 本期期货库存（来源原单位） |
+| chg_total | float64 | 总库存变化（来源原单位） |
+| chg_futures | float64 | 期货库存变化（来源原单位） |
+| pre_capacity | float64 | 上期库容（来源原单位） |
+| cur_capacity | float64 | 本期库容（来源原单位） |
+| chg_capacity | float64 | 库容变化（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_mapping
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| mapping_ts_code | string | 映射合约代码 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_settle
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| settle | float64 | 结算价（来源原单位） |
+| trading_fee_rate | float64 | 交易手续费率（来源原单位） |
+| trading_fee | float64 | 交易手续费（来源原单位） |
+| delivery_fee | float64 | 交割手续费（来源原单位） |
+| b_hedging_margin_rate | float64 | 买入套保保证金率（来源原单位） |
+| s_hedging_margin_rate | float64 | 卖出套保保证金率（来源原单位） |
+| long_margin_rate | float64 | 多头保证金率（来源原单位） |
+| short_margin_rate | float64 | 空头保证金率（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_trade_cal
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| exchange | string | 交易所 |
+| cal_date | date | 日历日期 |
+| pretrade_date | date | 前一交易日 |
+| is_open | int64 | 是否开市 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_trade_param_cfx
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exchange | string | 交易所 |
+| trade_type | string | 交易类别 |
+| trade_month | string | 交易月份 |
+| product_id | string | 品种标识 |
+| trade_date | date | 交易日期 |
+| listing_date | date | 挂牌日期 |
+| end_trade_date | date | 最后交易日 |
+| upper_limit | float64 | 上限（来源原单位） |
+| lower_limit | float64 | 下限（来源原单位） |
+| basis_price | float64 | 基准价格（来源原单位） |
+| long_limit | float64 | 多头持仓限额（来源原单位） |
+| upper_limit_price | float64 | 涨停价格（来源原单位） |
+| lower_limit_price | float64 | 跌停价格（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_trade_param_dce
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exchange | string | 交易所 |
+| trade_type | string | 交易类别 |
+| type | string | 类型代码 |
+| trade_date | date | 交易日期 |
+| spec_buy_rate | float64 | 买入投机保证金率（来源原单位） |
+| spec_buy | float64 | 买入投机保证金（来源原单位） |
+| hedge_buy_rate | float64 | 买入套保保证金率（来源原单位） |
+| hedge_buy | float64 | 买入套保保证金（来源原单位） |
+| rise_limit_rate | float64 | 上涨限制比例（来源原单位） |
+| rise_limit | float64 | 上涨限制值（来源原单位） |
+| fall_limit | float64 | 下跌限制值（来源原单位） |
+| self_tot_buy_posi_quota | float64 | 自营买持仓限额（来源原单位） |
+| client_buy_posi_quota | float64 | 客户买持仓限额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_trade_param_gfe
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exchange | string | 交易所 |
+| trade_type | string | 交易类别 |
+| type | string | 类型代码 |
+| trade_date | date | 交易日期 |
+| spec_buy_rate | float64 | 买入投机保证金率（来源原单位） |
+| spec_buy | float64 | 买入投机保证金（来源原单位） |
+| hedge_buy_rate | float64 | 买入套保保证金率（来源原单位） |
+| hedge_buy | float64 | 买入套保保证金（来源原单位） |
+| rise_limit_rate | float64 | 上涨限制比例（来源原单位） |
+| rise_limit | float64 | 上涨限制值（来源原单位） |
+| fall_limit | float64 | 下跌限制值（来源原单位） |
+| self_tot_buy_posi_quota | float64 | 自营买持仓限额（来源原单位） |
+| client_buy_posi_quota | float64 | 客户买持仓限额（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_weekly_detail
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| exchange | string | 交易所 |
+| prd | string | 品种 |
+| name | string | 名称 |
+| week | string | 统计周 |
+| week_date | string | 周日期 |
+| vol | float64 | 成交量（来源原单位） |
+| vol_yoy | float64 | 成交量同比变化（来源原单位） |
+| amount | float64 | 金额（来源原单位） |
+| amout_yoy | float64 | 成交额同比变化（来源原单位） |
+| cumvol | float64 | 累计成交量（来源原单位） |
+| cumvol_yoy | float64 | 累计成交量同比变化（来源原单位） |
+| cumamt | float64 | 累计成交额（来源原单位） |
+| cumamt_yoy | float64 | 累计成交额同比变化（来源原单位） |
+| open_interest | float64 | 持仓量（来源原单位） |
+| interest_wow | float64 | 持仓量周环比变化（来源原单位） |
+| mc_close | float64 | 主力合约收盘价（来源原单位） |
+| close_wow | float64 | 收盘价环比变化（来源原单位） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_weekly_monthly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| freq | string | 数据周期 |
+| exchange | string | 交易所 |
+| trade_date | date | 交易日期 |
+| end_date | date | 行情周期截止日 |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| pre_settle | float64 | 前结算价（来源原单位） |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| settle | float64 | 结算价（来源原单位） |
+| change1 | float64 | 来源涨跌值一（来源原单位） |
+| change2 | float64 | 来源涨跌值二（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| oi | float64 | 持仓量（来源原单位） |
+| oi_chg | float64 | 持仓变化（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fut_wsr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| symbol | string | 品种代码 |
+| fut_name | string | 期货品种名称 |
+| warehouse | string | 仓库 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| pre_vol | float64 | 前期数量（来源原单位） |
+| vol | float64 | 本期仓单量（来源原单位） |
+| vol_chg | float64 | 仓单量增减（来源原单位） |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_sge_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| ts_name | string | 品种名称 |
+| trade_type | string | 交易类别 |
+| trade_mode | string | 交易方式 |
+| trade_time | string | 交易时段 |
+| list_date | date | 上市日期 |
+| t_unit | float64 | 交易单位（来源原单位） |
+| p_unit | float64 | 报价单位（来源原单位） |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_sge_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cn_schedule
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| publish_date | string | 计划发布日期 |
+| title | string | 标题 |
+| issuing_org | string | 发布机构 |
+| data_api | string | 对应的数据接口 |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cn_gdp
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| quarter | string | 报告季度 |
+| gdp | float64 | 国内生产总值（来源原单位） |
+| gdp_yoy | float64 | 国内生产总值同比增速（%） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cn_cpi
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| nt_val | float64 | 全国居民消费价格指数（点） |
+| nt_yoy | float64 | 全国同比变化（%） |
+| nt_mom | float64 | 全国环比变化（%） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cn_ppi
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| ppi_yoy | float64 | 工业品同比（来源原单位） |
+| ppi_mp_yoy | float64 | 生产资料同比（来源原单位） |
+| ppi_mp_qm_yoy | float64 | 采掘工业同比（来源原单位） |
+| ppi_mp_rm_yoy | float64 | 原材料工业同比（来源原单位） |
+| ppi_mp_p_yoy | float64 | 加工工业同比（来源原单位） |
+| ppi_cg_yoy | float64 | 生活资料同比（来源原单位） |
+| ppi_cg_f_yoy | float64 | 食品同比（来源原单位） |
+| ppi_cg_c_yoy | float64 | 衣着同比（来源原单位） |
+| ppi_cg_adu_yoy | float64 | 一般日用品同比（来源原单位） |
+| ppi_cg_dcg_yoy | float64 | 耐用消费品同比（来源原单位） |
+| ppi_mom | float64 | 工业品环比（来源原单位） |
+| ppi_mp_mom | float64 | 生产资料环比（来源原单位） |
+| ppi_mp_qm_mom | float64 | 采掘工业环比（来源原单位） |
+| ppi_mp_rm_mom | float64 | 原材料工业环比（来源原单位） |
+| ppi_mp_p_mom | float64 | 加工工业环比（来源原单位） |
+| ppi_cg_mom | float64 | 生活资料环比（来源原单位） |
+| ppi_cg_f_mom | float64 | 食品环比（来源原单位） |
+| ppi_cg_c_mom | float64 | 衣着环比（来源原单位） |
+| ppi_cg_adu_mom | float64 | 一般日用品环比（来源原单位） |
+| ppi_cg_dcg_mom | float64 | 耐用消费品环比（来源原单位） |
+| ppi_accu | float64 | 工业品累计同比（来源原单位） |
+| ppi_mp_accu | float64 | 生产资料累计同比（来源原单位） |
+| ppi_mp_qm_accu | float64 | 采掘工业累计同比（来源原单位） |
+| ppi_mp_rm_accu | float64 | 原材料工业累计同比（来源原单位） |
+| ppi_mp_p_accu | float64 | 加工工业累计同比（来源原单位） |
+| ppi_cg_accu | float64 | 生活资料累计同比（来源原单位） |
+| ppi_cg_f_accu | float64 | 食品累计同比（来源原单位） |
+| ppi_cg_c_accu | float64 | 衣着累计同比（来源原单位） |
+| ppi_cg_adu_accu | float64 | 一般日用品累计同比（来源原单位） |
+| ppi_cg_dcg_accu | float64 | 耐用消费品累计同比（来源原单位） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cn_m
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| m0 | float64 | 流通中货币（来源原单位） |
+| m1 | float64 | 狭义货币（来源原单位） |
+| m2 | float64 | 广义货币（来源原单位） |
+| m2_yoy | float64 | 广义货币同比增速（%） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_sf_month
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| inc_month | float64 | 当月增量（来源原单位） |
+| inc_cumval | float64 | 累计增量（来源原单位） |
+| stk_endval | float64 | 期末存量（来源原单位） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_cn_pmi
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| pmi010000 | float64 | 制造业采购经理指数（点） |
+| pmi010400 | float64 | 制造业采购经理指数分项 010400（点） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_shibor
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| on | float64 | 隔夜利率（%） |
+| 1w | float64 | 1 周期利率（%） |
+| 2w | float64 | 2 周期利率（%） |
+| 1m | float64 | 1 个月期利率（%） |
+| 3m | float64 | 3 个月期利率（%） |
+| 6m | float64 | 6 个月期利率（%） |
+| 9m | float64 | 9 个月期利率（%） |
+| 1y | float64 | 1 年期利率（%） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_shibor_quote
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| bank | string | 银行 |
+| date | date | 来源日期 |
+| on_b | float64 | 隔夜利率（拆入）（%） |
+| on_a | float64 | 隔夜利率（拆出）（%） |
+| 1w_b | float64 | 1 周期利率（拆入）（%） |
+| 1w_a | float64 | 1 周期利率（拆出）（%） |
+| 2w_b | float64 | 2 周期利率（拆入）（%） |
+| 2w_a | float64 | 2 周期利率（拆出）（%） |
+| 1m_b | float64 | 1 个月期利率（拆入）（%） |
+| 1m_a | float64 | 1 个月期利率（拆出）（%） |
+| 3m_b | float64 | 3 个月期利率（拆入）（%） |
+| 3m_a | float64 | 3 个月期利率（拆出）（%） |
+| 6m_b | float64 | 6 个月期利率（拆入）（%） |
+| 6m_a | float64 | 6 个月期利率（拆出）（%） |
+| 9m_b | float64 | 9 个月期利率（拆入）（%） |
+| 9m_a | float64 | 9 个月期利率（拆出）（%） |
+| 1y_b | float64 | 1 年期利率（拆入）（%） |
+| 1y_a | float64 | 1 年期利率（拆出）（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_shibor_lpr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| 1y | float64 | 1 年期利率（%） |
+| 5y | float64 | 5 年期利率（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_hibor
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| on | float64 | 隔夜利率（%） |
+| 1w | float64 | 1 周期利率（%） |
+| 2w | float64 | 2 周期利率（%） |
+| 1m | float64 | 1 个月期利率（%） |
+| 2m | float64 | 2 个月期利率（%） |
+| 3m | float64 | 3 个月期利率（%） |
+| 6m | float64 | 6 个月期利率（%） |
+| 12m | float64 | 12 个月期利率（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_wz_index
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| comp_rate | float64 | 综合利率（%） |
+| center_rate | float64 | 民间借贷登记服务中心利率（%） |
+| micro_rate | float64 | 小额贷款公司利率（%） |
+| cm_rate | float64 | 民间借贷利率分项 CM（%） |
+| sdb_rate | float64 | 民间借贷利率分项 SDB（%） |
+| om_rate | float64 | 民间借贷利率分项 OM（%） |
+| aa_rate | float64 | 民间借贷利率分项 AA（%） |
+| m1_rate | float64 | 1 个月期利率（%） |
+| m3_rate | float64 | 3 个月期利率（%） |
+| m6_rate | float64 | 6 个月期利率（%） |
+| m12_rate | float64 | 12 个月期利率（%） |
+| long_rate | float64 | 长期利率（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_eco_cal
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| time | string | 来源时间 |
+| country | string | 国家或地区 |
+| event | string | 事件 |
+| date | date | 来源日期 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_global
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| open | float64 | 开盘值（点） |
+| close | float64 | 收盘值（点） |
+| high | float64 | 最高值（点） |
+| low | float64 | 最低值（点） |
+| pre_close | float64 | 前收盘值（点） |
+| change | float64 | 涨跌额（点） |
+| pct_chg | float64 | 涨跌幅（%） |
+| swing | float64 | 振幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_vix_index
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| trade_date | date | 交易日期 |
+| open | float64 | 开盘值（点） |
+| high | float64 | 最高值（点） |
+| low | float64 | 最低值（点） |
+| close | float64 | 收盘值（点） |
+| pct_change | float64 | 涨跌幅（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fx_midrate
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| mid_rate | float64 | 汇率中间价（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fx_obasic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| classify | string | 品种分类 |
+| exchange | string | 交易所 |
+| trading_hours | string | 交易时段 |
+| break_time | string | 休市时段 |
+| min_unit | float64 | 最小交易单位（来源原单位） |
+| max_unit | float64 | 最大交易单位（来源原单位） |
+| pip | float64 | 最小报价变动单位（来源原单位） |
+| pip_cost | float64 | 每点价值（来源原单位） |
+| traget_spread | float64 | 目标点差（来源原单位） |
+| min_stop_distance | float64 | 最小止损距离（来源原单位） |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fx_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| bid_close | float64 | 买入收盘报价（来源原单位） |
+| ask_close | float64 | 卖出收盘报价（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fx_reserves
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| ann_date | date | 公告日 |
+| fc_res_usd | float64 | 外汇储备美元值（来源原单位） |
+| fc_res_sdr | float64 | 外汇储备特别提款权值（来源原单位） |
+| usd_sdr | float64 | 美元和特别提款权折算率（来源原单位） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_gold_reserves
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| ann_date | date | 公告日 |
+| gold_usd | float64 | 黄金储备美元值（来源原单位） |
+| gold_sdr | float64 | 黄金储备特别提款权值（来源原单位） |
+| usd_sdr | float64 | 美元和特别提款权折算率（来源原单位） |
+| gold_oz | float64 | 黄金储备盎司数（来源原单位） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_sdr_reserves
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| month | string | 统计月份 |
+| ann_date | date | 公告日 |
+| sdr_usd | float64 | 特别提款权美元值（来源原单位） |
+| sdr_sdr | float64 | 特别提款权持有额（来源原单位） |
+| usd_sdr | float64 | 美元和特别提款权折算率（来源原单位） |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_pce
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_ppi
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_tbr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| w4_bd | float64 | 4 周贴现率（%） |
+| w4_ce | float64 | 4 周等价收益率（%） |
+| w8_bd | float64 | 8 周贴现率（%） |
+| w8_ce | float64 | 8 周等价收益率（%） |
+| w13_bd | float64 | 13 周贴现率（%） |
+| w13_ce | float64 | 13 周等价收益率（%） |
+| w26_bd | float64 | 26 周贴现率（%） |
+| w26_ce | float64 | 26 周等价收益率（%） |
+| w52_bd | float64 | 52 周贴现率（%） |
+| w52_ce | float64 | 52 周等价收益率（%） |
+| w17_bd | float64 | 17 周贴现率（%） |
+| w17_ce | float64 | 17 周等价收益率（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_tltr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| ltc | float64 | 美国长期国债综合利率（%） |
+| cmt | float64 | 美国固定期限国债收益率（%） |
+| e_factor | float64 | 外推因子（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_trltr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| ltr_avg | float64 | 美国长期实际利率均值（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_trycr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| y5 | float64 | 5 年期收益率（%） |
+| y7 | float64 | 7 年期收益率（%） |
+| y10 | float64 | 10 年期收益率（%） |
+| y20 | float64 | 20 年期收益率（%） |
+| y30 | float64 | 30 年期收益率（%） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_tycr
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| date | date | 来源日期 |
+| y2 | float64 | 2 年期收益率（%） |
+| y10 | float64 | 10 年期收益率（%） |
+| y30 | float64 | 30 年期收益率（%） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_bp
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_hs
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_job_offers
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| ts_date | date | 来源日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_unemployment
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| frequency | string | 数据周期 |
+| trade_date | date | 交易日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_pmi
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| unit | string | 单位 |
+| trade_date | date | 交易日期 |
+| value | float64 | 指标值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_trend_kofia
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| category | string | 类别 |
+| metric | string | 指标名称 |
+| trade_date | date | 交易日期 |
+| kospi | float64 | 韩国综合股价市场（来源原单位） |
+| kosdaq | float64 | 韩国创业板市场（来源原单位） |
+| k_otc | float64 | 韩国场外市场（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_hk_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| list_date | date | 上市日期 |
+| trade_unit | int64 | 交易单位（股） |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_hk_cashflow
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| ind_name | string | 指标名称 |
+| end_date | date | 报告期末 |
+| ind_value | float64 | 指标数值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_hk_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| close | float64 | 收盘值（来源原单位） |
+| change | float64 | 涨跌额（来源原单位） |
+| pct_chg | float64 | 涨跌幅（%） |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_hk_fina_indicator
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| report_type | string | 报表类型 |
+| currency | string | 币种 |
+| end_date | date | 报告期末 |
+| basic_eps | float64 | 基本每股收益（来源原单位） |
+| diluted_eps | float64 | 稀释每股收益（来源原单位） |
+| bps | float64 | 每股净资产（来源原单位） |
+| operate_income | float64 | 营业收入（来源原单位） |
+| operate_income_yoy | float64 | 营业收入同比变化（来源原单位） |
+| gross_profit | float64 | 毛利润（来源原单位） |
+| holder_profit | float64 | 股东应占溢利（来源原单位） |
+| gross_profit_ratio | float64 | 毛利率（来源原单位） |
+| net_profit_ratio | float64 | 净利率（来源原单位） |
+| roe_avg | float64 | 平均净资产收益率（来源原单位） |
+| roa | float64 | 总资产收益率（来源原单位） |
+| total_assets | float64 | 总资产（来源原单位） |
+| total_liabilities | float64 | 总负债（来源原单位） |
+| netcash_operate | float64 | 经营活动净现金流（来源原单位） |
+| netcash_invest | float64 | 投资活动净现金流（来源原单位） |
+| netcash_finance | float64 | 融资活动净现金流（来源原单位） |
+| end_cash | float64 | 期末现金余额（来源原单位） |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_hk_tradecal
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| cal_date | date | 日历日期 |
+| pretrade_date | date | 前一交易日 |
+| is_open | int64 | 是否开市 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| exchange | string | 交易所 |
+| list_status | string | 上市状态 |
+| list_date | date | 上市日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_date | date | 交易日期 |
+| close | float64 | 收盘值（来源原单位） |
+| pct_change | float64 | 涨跌幅（%） |
+| pe | float64 | 市盈率 |
+| pb | float64 | 市净率 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_daily_adj
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| exchange | string | 交易所 |
+| trade_date | date | 交易日期 |
+| close | float64 | 收盘值（来源原单位） |
+| open | float64 | 开盘值（来源原单位） |
+| high | float64 | 最高值（来源原单位） |
+| low | float64 | 最低值（来源原单位） |
+| pre_close | float64 | 前收盘值（来源原单位） |
+| change | float64 | 涨跌额（来源原单位） |
+| pct_change | float64 | 涨跌幅（%） |
+| vol | float64 | 成交量（来源原单位） |
+| amount | float64 | 成交额（来源原单位） |
+| vwap | float64 | 成交量加权均价（来源原单位） |
+| adj_factor | float64 | 复权因子 |
+| turnover_ratio | float64 | 换手率（来源原单位） |
+| free_share | float64 | 自由流通股本（来源原单位） |
+| total_share | float64 | 总股本（来源原单位） |
+| free_mv | float64 | 自由流通市值（来源原单位） |
+| total_mv | float64 | 总市值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_etf_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| enname | string | 英文名称 |
+| exchange | string | 交易所 |
+| list_status | string | 上市状态 |
+| type | string | 类型代码 |
+| setup_country | string | 设立国家或地区 |
+| mgr_name | string | 管理人名称 |
+| custod_name | string | 托管人名称 |
+| index_code | string | 指数代码 |
+| index_name | string | 指数名称 |
+| curr_type | string | 币种 |
+| fund_type | string | 基金类型 |
+| invest_field | string | 投资领域 |
+| list_date | date | 上市日期 |
+| delist_date | date | 退市日期 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| row_id | string | 按完整记录和请求范围计算的摘要及出现次序 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_income
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| ind_name | string | 指标名称 |
+| report_type | string | 报表类型 |
+| end_date | date | 报告期末 |
+| ind_value | float64 | 指标数值（来源原单位） |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_us_tradecal
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| cal_date | date | 日历日期 |
+| pretrade_date | date | 前一交易日 |
+| is_open | int64 | 是否开市 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_mins
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 交易时间 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_mins
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 交易时间 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_idx_mins
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 交易时间 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_sw_mins
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 交易时间 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_auction_o
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 开盘竞价成交量，同股同日冲突记录不可累加 |
+| amount | float64 | 开盘竞价成交额，同股同日冲突记录不可累加 |
+| vwap | float64 | 成交量加权均价 |
+| trade_date | date | 交易日期 |
+| row_id | string | 按请求范围、记录内容和出现次序区分各条记录。同股同日可能有冲突，不能直接求和。应按明确的业务规则选取一条，或排除该股当日数据 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_auction_c
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| vwap | float64 | 成交量加权均价 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_auction
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| vol | float64 | 成交量 |
+| price | float64 | 竞价成交价 |
+| amount | float64 | 金额 |
+| pre_close | float64 | 前收盘值 |
+| turnover_rate | float64 | 换手率 |
+| volume_ratio | float64 | 量比 |
+| float_share | float64 | 流通股本 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_etf_auction
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| vol | float64 | 成交量 |
+| price | float64 | 竞价成交价 |
+| amount | float64 | 金额 |
+| pre_close | float64 | 前收盘值 |
+| volume_ratio | float64 | 量比 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_weekly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_chg | float64 | 涨跌幅 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_monthly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_chg | float64 | 涨跌幅 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_weekly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_chg | float64 | 涨跌幅 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_index_monthly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_chg | float64 | 涨跌幅 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_weekly_monthly
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_chg | float64 | 涨跌幅 |
+| trade_date | date | 交易日期 |
+| end_date | date | 行情周期截止日 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_week_month_adj
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_chg | float64 | 涨跌幅 |
+| open_qfq | float64 | 前复权开盘值 |
+| high_qfq | float64 | 前复权最高值 |
+| low_qfq | float64 | 前复权最低值 |
+| close_qfq | float64 | 前复权收盘价 |
+| open_hfq | float64 | 后复权开盘值 |
+| high_hfq | float64 | 后复权最高值 |
+| low_hfq | float64 | 后复权最低值 |
+| close_hfq | float64 | 后复权收盘价 |
+| trade_date | date | 交易日期 |
+| end_date | date | 行情周期截止日 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bak_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| industry | string | 行业 |
+| area | string | 所在地 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| change | float64 | 涨跌额 |
+| pct_change | float64 | 涨跌幅 |
+| vol_ratio | float64 | 量比 |
+| turn_over | float64 | 换手率 |
+| swing | float64 | 振幅 |
+| pe | float64 | 市盈率 |
+| float_mv | float64 | 流通市值 |
+| total_mv | float64 | 总市值 |
+| trade_date | date | 交易日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_nineturn
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| up_count | float64 | 上行计数 |
+| down_count | float64 | 下行计数 |
+| nine_up_turn | float64 | 上行九转标记 |
+| nine_down_turn | float64 | 下行九转标记 |
+| trade_date | date | 交易日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_factor
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| adj_factor | float64 | 复权因子 |
+| close_hfq | float64 | 后复权收盘价 |
+| close_qfq | float64 | 前复权收盘价 |
+| macd_dif | float64 | MACD 差离值 |
+| macd_dea | float64 | MACD 信号线 |
+| macd | float64 | MACD 柱值 |
+| kdj_k | float64 | KDJ 的 K 值 |
+| kdj_d | float64 | KDJ 的 D 值 |
+| kdj_j | float64 | KDJ 的 J 值 |
+| rsi_6 | float64 | 6 期相对强弱指数 |
+| rsi_12 | float64 | 12 期相对强弱指数 |
+| rsi_24 | float64 | 24 期相对强弱指数 |
+| boll_upper | float64 | 布林带上轨 |
+| boll_mid | float64 | 布林带中轨 |
+| boll_lower | float64 | 布林带下轨 |
+| cci | float64 | 顺势指标 |
+| trade_date | date | 交易日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stk_factor_pro
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| close_qfq | float64 | 前复权收盘价 |
+| close_hfq | float64 | 后复权收盘价 |
+| adj_factor | float64 | 复权因子 |
+| pe | float64 | 市盈率 |
+| pb | float64 | 市净率 |
+| turnover_rate | float64 | 换手率 |
+| ma_bfq_5 | float64 | 未复权 5 期均线 |
+| ma_bfq_20 | float64 | 未复权 20 期均线 |
+| macd_bfq | float64 | 未复权 MACD 柱值 |
+| rsi_bfq_12 | float64 | 未复权 12 期相对强弱指数 |
+| trade_date | date | 交易日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_idx_factor_pro
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| pct_change | float64 | 涨跌幅 |
+| ma_bfq_5 | float64 | 未复权 5 期均线 |
+| ma_bfq_20 | float64 | 未复权 20 期均线 |
+| macd_bfq | float64 | 未复权 MACD 柱值 |
+| rsi_bfq_12 | float64 | 未复权 12 期相对强弱指数 |
+| trade_date | date | 交易日期 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_fintech_award
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| year | string | 统计年度 |
+| seq_no | string | 序号 |
+| project_name | string | 项目名称 |
+| lead_org | string | 牵头机构 |
+| participant_org | string | 参与机构 |
+| contributors | string | 项目完成人 |
+| award_grade | string | 获奖等级 |
+| period_end | date | 统计期末分区日期，不能用作发布日期 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_etf_k
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_etf_min
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| freq | string | 数据周期 |
+| updated_at | string | 来源更新时间 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_etf_min_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| freq | string | 数据周期 |
+| updated_at | string | 来源更新时间 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_etf_sz_iopv
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| updated_at | string | 来源更新时间 |
+| vol | float64 | 成交量 |
+| num | float64 | 数量 |
+| amount | float64 | 金额 |
+| price | float64 | 最新价 |
+| iopv | float64 | 基金份额参考净值 |
+| pre_iopv | float64 | 前次参考净值 |
+| buy_num | float64 | 买方笔数 |
+| buy_vol | float64 | 买入数量 |
+| sell_num | float64 | 卖方笔数 |
+| sell_vol | float64 | 卖出数量 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_sw_k
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| name | string | 名称 |
+| updated_at | string | 来源更新时间 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| pct_change | float64 | 涨跌幅 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_k
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| pre_close | float64 | 前收盘值 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_min
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_rt_min_daily
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| trade_time | string | 来源行情时刻，可能早于采集日期 |
+| freq | string | 数据周期 |
+| open | float64 | 开盘值 |
+| high | float64 | 最高值 |
+| low | float64 | 最低值 |
+| close | float64 | 收盘值 |
+| vol | float64 | 成交量 |
+| amount | float64 | 成交额 |
+| as_of_date | date | 实际采集日，不能回推到过去 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_stock_st
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 名称 |
+| trade_date | date | 交易日期 |
+| type | string | 风险警示类别代码 |
+| type_name | string | 风险警示类别名称 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
+
+#### ts_bak_basic
+
+| 列 | 类型 | 说明 |
+|--------|------|-------|
+| ts_code | string | 来源代码，保留原有后缀 |
+| name | string | 当日证券名称 |
+| industry | string | 行业 |
+| area | string | 所在地 |
+| trade_date | date | 交易日期 |
+| list_date | date | 上市日期 |
+| pe | float64 | 市盈率 |
+| float_share | float64 | 流通股本（来源原单位） |
+| total_share | float64 | 总股本（来源原单位） |
+| total_assets | float64 | 总资产（来源原单位） |
+| liquid_assets | float64 | 流动资产（来源原单位） |
+| fixed_assets | float64 | 固定资产（来源原单位） |
+| reserved | float64 | 公积金（来源原单位） |
+| reserved_pershare | float64 | 每股公积金（来源原单位） |
+| eps | float64 | 每股收益（来源原单位） |
+| bvps | float64 | 每股净资产（来源原单位） |
+| pb | float64 | 市净率 |
+| undp | float64 | 未分配利润（来源原单位） |
+| per_undp | float64 | 每股未分配利润（来源原单位） |
+| rev_yoy | float64 | 收入同比变化（来源原单位） |
+| profit_yoy | float64 | 利润同比变化（来源原单位） |
+| gpr | float64 | 毛利率（来源原单位） |
+| npr | float64 | 净利率（来源原单位） |
+| holder_num | int64 | 股东户数 |
+| extra_json | string | 未单独展开的来源字段，按 JSON 保存 |
+| source | string | 固定为 `tushare` |
+| data_version | string | 数据版本 |
+| fetched_at | timestamp | 采集时间（UTC） |
 
 ### 导出 Parquet
 

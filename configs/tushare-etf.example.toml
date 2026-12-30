@@ -1,0 +1,34 @@
+# Optional, whole-market session tables. Keep credentials outside the repository.
+# For relay credentials set the matching HTTPS api_url in a local copy first.
+# Use CNE_CONFIG to point to that copy. A dedicated lake avoids mixing policies.
+extends = "builtin"
+
+[data]
+root = "./etf-lake"
+
+[sources.tushare]
+enabled = true
+daily = true
+# api_url = "https://your-provider.example/tushare/sdk"
+min_interval_seconds = 1.0
+timeout_sec = 30.0
+# Tune with complete day comparisons before increasing. PCF limit is 3000.
+session_page_size = 200
+
+[datasets]
+best_effort = ["ts_fund_daily", "ts_etf_sh_cons", "ts_etf_sz_cons"]
+
+[raw_archive]
+enabled = true
+datasets = ["ts_fund_daily", "ts_etf_sh_cons", "ts_etf_sz_cons"]
+
+[job.daily.groups.tushare]
+steps = ["ts_fund_daily", "ts_etf_sh_cons", "ts_etf_sz_cons", "compact"]
+parallel = false
+
+# First run: cne config validate
+# Backfill: cne backfill ts_etf_sh_cons --start 2010-07-26 --end 2010-07-27
+# Repeat for ts_etf_sz_cons and ts_fund_daily. Repeating a range fills gaps.
+# Daily: cne run daily --group tushare --trade-date 2010-07-28
+# SQL: cne query --sql "SELECT * FROM ts_fund_daily WHERE ts_code='510050.SH'"
+# The PCF tables include cash legs. Do not use them as actual fund holdings.

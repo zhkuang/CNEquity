@@ -32,6 +32,23 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_fund_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_fund_company | best_effort | tushare | snapshot_only | — | — |
+| ts_fx_obasic | best_effort | tushare | snapshot_only | — | — |
+| ts_hk_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_hk_tradecal | best_effort | tushare | by_date | — | — |
+| ts_us_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_us_etf_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_us_tradecal | best_effort | tushare | by_date | — | — |
+| ts_etf_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_etf_index | best_effort | tushare | snapshot_only | — | — |
+| ts_index_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_stock_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_bse_mapping | best_effort | tushare | snapshot_only | — | — |
+| ts_stock_company | best_effort | tushare | snapshot_only | — | — |
+| ts_trade_cal | best_effort | tushare | by_date | — | — |
+| ts_bak_basic | best_effort | tushare | by_date | — | — |
+| ts_new_share | best_effort | tushare | by_date | — | — |
 | instruments | core | tdx_protocol | by_date | baostock | — |
 | name_history | extended | tushare | by_date | — | — |
 | convertible_bonds | extended | eastmoney | by_date | — | — |
@@ -45,6 +62,49 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_bc_bestotcqt | best_effort | tushare | by_date | — | — |
+| ts_bc_otcqt | best_effort | tushare | by_date | — | — |
+| ts_cb_factor_pro | best_effort | tushare | by_date | — | — |
+| ts_repo_daily | best_effort | tushare | by_date | — | — |
+| ts_fx_daily | best_effort | tushare | by_date | — | — |
+| ts_hk_daily | best_effort | tushare | by_date | — | — |
+| ts_us_daily | best_effort | tushare | by_date | — | — |
+| ts_us_daily_adj | best_effort | tushare | by_date | — | — |
+| ts_stk_mins | best_effort | tushare | by_date | — | — |
+| ts_etf_mins | best_effort | tushare | by_date | — | — |
+| ts_idx_mins | best_effort | tushare | by_date | — | — |
+| ts_sw_mins | best_effort | tushare | by_date | — | — |
+| ts_stk_auction_o | best_effort | tushare | by_date | — | — |
+| ts_stk_auction_c | best_effort | tushare | by_date | — | — |
+| ts_stk_auction | best_effort | tushare | by_date | — | — |
+| ts_etf_auction | best_effort | tushare | by_date | — | — |
+| ts_weekly | best_effort | tushare | by_date | — | — |
+| ts_monthly | best_effort | tushare | by_date | — | — |
+| ts_index_weekly | best_effort | tushare | by_date | — | — |
+| ts_index_monthly | best_effort | tushare | by_date | — | — |
+| ts_stk_weekly_monthly | best_effort | tushare | by_date | — | — |
+| ts_stk_week_month_adj | best_effort | tushare | by_date | — | — |
+| ts_bak_daily | best_effort | tushare | by_date | — | — |
+| ts_stk_nineturn | best_effort | tushare | by_date | — | — |
+| ts_stk_factor | best_effort | tushare | by_date | — | — |
+| ts_stk_factor_pro | best_effort | tushare | by_date | — | — |
+| ts_idx_factor_pro | best_effort | tushare | by_date | — | — |
+| ts_rt_etf_k | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_etf_min | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_etf_min_daily | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_etf_sz_iopv | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_sw_k | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_k | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_min | best_effort | tushare | snapshot_only | — | — |
+| ts_rt_min_daily | best_effort | tushare | snapshot_only | — | — |
+| ts_fund_adj | best_effort | tushare | by_date | — | — |
+| ts_adj_factor | best_effort | tushare | by_date | — | — |
+| ts_etf_limit | best_effort | tushare | by_date | — | — |
+| ts_daily | best_effort | tushare | by_date | — | — |
+| ts_suspend_d | best_effort | tushare | by_date | — | — |
+| ts_fund_nav | best_effort | tushare | by_date | — | — |
+| ts_index_daily | best_effort | tushare | by_date | — | — |
+| ts_fund_daily | best_effort | tushare | by_date | — | 2000-01-03 |
 | convertible_bond_bars | best_effort | tushare | by_date | — | 2004-01-02 |
 | limit_prices | extended | derived | by_date | — | 2007-01-04 |
 | daily_bars | core | tdx_protocol | by_date | — | — |
@@ -65,6 +125,14 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_fund_div | best_effort | tushare | by_date | — | — |
+| ts_fund_manager | best_effort | tushare | by_date | — | — |
+| ts_csrc_fund_new | best_effort | tushare | by_date | — | — |
+| ts_stk_seasoned | best_effort | tushare | by_date | — | — |
+| ts_stock_st | best_effort | tushare | by_date | — | — |
+| ts_st | best_effort | tushare | by_date | — | — |
+| ts_dividend | best_effort | tushare | by_date | — | — |
+| ts_anns_d | best_effort | tushare | by_date | — | 2010-01-01 |
 | holder_trades | best_effort | tushare | by_date | — | 2006-01-01 |
 | share_repurchases | extended | eastmoney | by_date | — | 2005-01-01 |
 | earnings_forecasts | extended | eastmoney | by_date | — | 2004-01-01 |
@@ -79,6 +147,24 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_income | best_effort | tushare | by_date | — | — |
+| ts_balancesheet | best_effort | tushare | by_date | — | — |
+| ts_cashflow | best_effort | tushare | by_date | — | — |
+| ts_express | best_effort | tushare | by_date | — | — |
+| ts_income_vip | best_effort | tushare | by_date | — | — |
+| ts_balancesheet_vip | best_effort | tushare | by_date | — | — |
+| ts_cashflow_vip | best_effort | tushare | by_date | — | — |
+| ts_express_vip | best_effort | tushare | by_date | — | — |
+| ts_fina_indicator | best_effort | tushare | by_date | — | — |
+| ts_top10_holders | best_effort | tushare | by_date | — | — |
+| ts_top10_floatholders | best_effort | tushare | by_date | — | — |
+| ts_stk_holdernumber | best_effort | tushare | by_date | — | — |
+| ts_forecast_vip | best_effort | tushare | by_date | — | — |
+| ts_fina_mainbz | best_effort | tushare | by_date | — | — |
+| ts_top10_cb_holders | best_effort | tushare | by_date | — | — |
+| ts_hk_cashflow | best_effort | tushare | by_date | — | — |
+| ts_hk_fina_indicator | best_effort | tushare | by_date | — | — |
+| ts_us_income | best_effort | tushare | by_date | — | — |
 | business_segments | best_effort | tushare | by_date | — | 2004-03-31 |
 | executive_compensation | best_effort | tushare | by_date | — | 1990-01-01 |
 | financial_statement_items | core | eastmoney | by_date | — | — |
@@ -93,6 +179,29 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_fund_share | best_effort | tushare | by_date | — | — |
+| ts_top_inst | best_effort | tushare | by_date | — | — |
+| ts_moneyflow_cnt_ths | best_effort | tushare | by_date | — | — |
+| ts_block_trade | best_effort | tushare | by_date | — | — |
+| ts_slb_sec | best_effort | tushare | by_date | — | — |
+| ts_slb_len | best_effort | tushare | by_date | — | — |
+| ts_slb_sec_detail | best_effort | tushare | by_date | — | — |
+| ts_slb_len_mm | best_effort | tushare | by_date | — | — |
+| ts_cyq_chips | best_effort | tushare | by_date | — | — |
+| ts_stk_ah_comparison | best_effort | tushare | by_date | — | — |
+| ts_broker_recommend | best_effort | tushare | by_date | — | — |
+| ts_bond_blk | best_effort | tushare | by_date | — | — |
+| ts_bond_blk_detail | best_effort | tushare | by_date | — | — |
+| ts_etf_share_size | best_effort | tushare | by_date | — | — |
+| ts_daily_basic | best_effort | tushare | by_date | — | — |
+| ts_stock_hsgt | best_effort | tushare | by_date | — | — |
+| ts_margin | best_effort | tushare | by_date | — | — |
+| ts_margin_detail | best_effort | tushare | by_date | — | — |
+| ts_margin_secs | best_effort | tushare | by_date | — | — |
+| ts_top_list | best_effort | tushare | by_date | — | — |
+| ts_moneyflow_hsgt | best_effort | tushare | by_date | — | — |
+| ts_moneyflow_ind_ths | best_effort | tushare | by_date | — | — |
+| ts_moneyflow_mkt_dc | best_effort | tushare | by_date | — | — |
 | fund_flow_tushare | best_effort | tushare | by_date | — | 2010-01-04 |
 | chip_distribution | best_effort | tushare | by_date | — | 2018-01-02 |
 | northbound_top10 | best_effort | tushare | by_date | — | 2014-11-17 |
@@ -116,6 +225,29 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_etf_bs_sh_detail | best_effort | tushare | by_date | — | — |
+| ts_etf_bs_sz_detail | best_effort | tushare | by_date | — | — |
+| ts_fund_portfolio | best_effort | tushare | by_date | — | — |
+| ts_mkt_idx_bmk | best_effort | tushare | snapshot_only | — | — |
+| ts_index_dailybasic | best_effort | tushare | by_date | — | — |
+| ts_sw_daily | best_effort | tushare | by_date | — | — |
+| ts_ci_daily | best_effort | tushare | by_date | — | — |
+| ts_ci_index_weight_d | best_effort | tushare | by_date | — | — |
+| ts_dc_index | best_effort | tushare | by_date | — | — |
+| ts_dc_member | best_effort | tushare | by_date | — | — |
+| ts_dc_daily | best_effort | tushare | by_date | — | — |
+| ts_ths_daily | best_effort | tushare | by_date | — | — |
+| ts_tdx_index | best_effort | tushare | by_date | — | — |
+| ts_tdx_member | best_effort | tushare | by_date | — | — |
+| ts_tdx_daily | best_effort | tushare | by_date | — | — |
+| ts_kpl_concept_cons | best_effort | tushare | by_date | — | — |
+| ts_index_classify | best_effort | tushare | snapshot_only | — | — |
+| ts_ths_index | best_effort | tushare | snapshot_only | — | — |
+| ts_index_member_all | best_effort | tushare | snapshot_only | — | — |
+| ts_ci_index_member | best_effort | tushare | snapshot_only | — | — |
+| ts_index_weight | best_effort | tushare | by_date | — | — |
+| ts_etf_sh_cons | best_effort | tushare | by_date | — | 2007-05-01 |
+| ts_etf_sz_cons | best_effort | tushare | by_date | — | 2008-04-01 |
 | sector_members | best_effort | eastmoney | snapshot_only | — | — |
 | index_constituents | core | exchange | snapshot_with_backfill | cni | — |
 | industry_members | extended | eastmoney | snapshot_with_backfill | sw | — |
@@ -125,6 +257,39 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_stk_account | best_effort | tushare | by_date | — | — |
+| ts_cn_schedule | best_effort | tushare | by_date | — | — |
+| ts_cn_gdp | best_effort | tushare | by_date | — | — |
+| ts_cn_cpi | best_effort | tushare | by_date | — | — |
+| ts_cn_ppi | best_effort | tushare | by_date | — | — |
+| ts_cn_m | best_effort | tushare | by_date | — | — |
+| ts_sf_month | best_effort | tushare | by_date | — | — |
+| ts_cn_pmi | best_effort | tushare | by_date | — | — |
+| ts_shibor | best_effort | tushare | by_date | — | — |
+| ts_shibor_quote | best_effort | tushare | by_date | — | — |
+| ts_shibor_lpr | best_effort | tushare | by_date | — | — |
+| ts_hibor | best_effort | tushare | by_date | — | — |
+| ts_wz_index | best_effort | tushare | by_date | — | — |
+| ts_index_global | best_effort | tushare | by_date | — | — |
+| ts_vix_index | best_effort | tushare | by_date | — | — |
+| ts_fx_midrate | best_effort | tushare | by_date | — | — |
+| ts_fx_reserves | best_effort | tushare | by_date | — | — |
+| ts_gold_reserves | best_effort | tushare | by_date | — | — |
+| ts_sdr_reserves | best_effort | tushare | by_date | — | — |
+| ts_us_pce | best_effort | tushare | by_date | — | — |
+| ts_us_ppi | best_effort | tushare | by_date | — | — |
+| ts_us_tbr | best_effort | tushare | by_date | — | — |
+| ts_us_tltr | best_effort | tushare | by_date | — | — |
+| ts_us_trltr | best_effort | tushare | by_date | — | — |
+| ts_us_trycr | best_effort | tushare | by_date | — | — |
+| ts_us_tycr | best_effort | tushare | by_date | — | — |
+| ts_us_bp | best_effort | tushare | by_date | — | — |
+| ts_us_hs | best_effort | tushare | by_date | — | — |
+| ts_us_job_offers | best_effort | tushare | by_date | — | — |
+| ts_us_unemployment | best_effort | tushare | by_date | — | — |
+| ts_us_pmi | best_effort | tushare | by_date | — | — |
+| ts_stk_trend_kofia | best_effort | tushare | by_date | — | — |
+| ts_daily_info | best_effort | tushare | by_date | — | — |
 | macro_indicators | extended | eastmoney | by_date | — | — |
 | market_breadth | extended | derived | by_date | — | — |
 
@@ -132,6 +297,14 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_eco_cal | best_effort | tushare | by_date | — | — |
+| ts_fintech_award | best_effort | tushare | by_date | — | — |
+| ts_news | best_effort | tushare | by_date | — | — |
+| ts_idx_anns | best_effort | tushare | by_date | — | 2018-06-01 |
+| ts_npr | best_effort | tushare | by_date | — | — |
+| ts_major_news | best_effort | tushare | by_date | — | — |
+| ts_cctv_news | best_effort | tushare | by_date | — | 2017-01-01 |
+| ts_monetary_policy | best_effort | tushare | by_date | — | 2001-01-01 |
 | popularity_ranks | best_effort | tushare | by_date | — | 2023-10-01 |
 | strongest_sectors | best_effort | tushare | by_date | — | 2023-10-01 |
 | investor_qa | best_effort | tushare | by_date | — | 2022-01-01 |
@@ -150,6 +323,8 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_share_float | best_effort | tushare | by_date | — | — |
+| ts_cb_rating | best_effort | tushare | snapshot_only | — | — |
 | pledge_stats | extended | eastmoney | by_date | — | 2014-03-07 |
 | share_unlock_schedule | extended | eastmoney | snapshot_with_backfill | eastmoney | — |
 | regulatory_events | extended | cninfo | by_date | — | — |
@@ -158,6 +333,23 @@ Contracts record keys, column types, units, versions, and history semantics. Ver
 
 | Dataset | Support | Primary source | History mode | Backfill source | Registry request limit |
 |---|---|---|---|---|---|
+| ts_ft_limit | best_effort | tushare | by_date | — | — |
+| ts_fut_adjfactor | best_effort | tushare | by_date | — | — |
+| ts_fut_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_fut_daily | best_effort | tushare | by_date | — | — |
+| ts_fut_daily_adj | best_effort | tushare | by_date | — | — |
+| ts_fut_inv_weekly | best_effort | tushare | by_date | — | — |
+| ts_fut_mapping | best_effort | tushare | by_date | — | — |
+| ts_fut_settle | best_effort | tushare | by_date | — | — |
+| ts_fut_trade_cal | best_effort | tushare | by_date | — | — |
+| ts_fut_trade_param_cfx | best_effort | tushare | by_date | — | — |
+| ts_fut_trade_param_dce | best_effort | tushare | by_date | — | — |
+| ts_fut_trade_param_gfe | best_effort | tushare | by_date | — | — |
+| ts_fut_weekly_detail | best_effort | tushare | by_date | — | — |
+| ts_fut_weekly_monthly | best_effort | tushare | by_date | — | — |
+| ts_fut_wsr | best_effort | tushare | by_date | — | — |
+| ts_sge_basic | best_effort | tushare | snapshot_only | — | — |
+| ts_sge_daily | best_effort | tushare | by_date | — | — |
 | futures_member_positions | best_effort | tushare | by_date | — | 2010-01-04 |
 | commodity_bars | extended | sina | by_date | sina_kline+sina_global | — |
 | futures_contracts | optional | futures_exchange | by_date | — | — |

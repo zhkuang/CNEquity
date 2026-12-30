@@ -758,6 +758,8 @@ TABLES: dict[str, Table] = {
         need=("symbol", "start_date"),
         key=("symbol", "start_date"),
         by="ts_code",
+        # Some servers return only ts_code when cb_rate fields are omitted.
+        fields="ts_code,rate_start_date,rate_end_date,coupon_rate,rate_freq",
     ),
 }
 

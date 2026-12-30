@@ -1,4 +1,4 @@
-"""Optional Tushare-only datasets: bonds, holder events, market lists and disclosures.
+"""Optional Tushare-only datasets including securities and information feeds.
 
 No schedule group lists these steps; they run through ``cne backfill <name>``
 or an explicit ``cne run step``. Without a Tushare token each one sends nothing
@@ -11,19 +11,23 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
+from functools import partial
 
 import polars as pl
 
 from cnequity.config import Config
-from cnequity.datasets.tushare import tables
+from cnequity.datasets.tushare import declared, tables
 from cnequity.domain.datasets import BACKFILL_START, get_dataset
 from cnequity.domain.quarters import quarter_ends
+from cnequity.domain.tushare_specs import SPECS
 from cnequity.orchestrator.outcomes import SourceUnavailableError
 from cnequity.orchestrator.registry import register_step
 from cnequity.run_scope import backfill_of
 from cnequity.sources.tushare import SOURCE, TushareClient, tushare_enabled
 from cnequity.steps.common import instrument_metadata, load_symbols, walk_day_backfill
 from cnequity.steps.http_common import write_fetched
+from cnequity.steps.tushare_information import INFORMATION_TABLES, information_run
+from cnequity.steps.tushare_pages import SESSION_TABLES, day_run, session_run
 
 
 @dataclass(frozen=True)
@@ -165,6 +169,7 @@ def _daily_run(dataset: str, spec: _Daily) -> Callable[[Config, date, str], dict
                 floor=None,
                 calendar_days=spec.calendar_days,
                 allow_empty_days=spec.sparse,
+                max_consecutive_failures=3,
             )
         df = fetch_day(trade_date)
         if df.is_empty():
@@ -264,6 +269,26 @@ def _business_segments(config: Config, trade_date: date, run_id: str) -> dict:
     return {"rows_written": written, "status": "success", "periods": len(periods)}
 
 
+for _api, _table in SPECS.items():
+    _register(
+        f"ts_{_api}",
+        day_run(
+            _api,
+            partial(declared.fetch, _api),
+            _table.date_col,
+            sparse=_table.sparse,
+            calendar=_table.calendar,
+            snapshot=_table.mode == "snapshot",
+            scoped=_table.mode == "index" or bool(_table.scope),
+            period=_table.mode if _table.periodic else "",
+        ),
+        "research",
+        f"{_table.title} (Tushare)",
+    )
+for _api, (_parse, _description) in SESSION_TABLES.items():
+    _register(f"ts_{_api}", session_run(_api, _parse), "research", _description)
+for _api, _description in INFORMATION_TABLES.items():
+    _register(f"ts_{_api}", information_run(_api), "research", _description)
 for _name, _spec in _DAILY.items():
     _register(_name, _daily_run(_name, _spec), _spec.group, _spec.description, _spec.depends_on)
 for _name, (_group, _description) in _WHOLE.items():

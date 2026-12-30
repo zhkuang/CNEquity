@@ -17,6 +17,33 @@ from cnequity.domain.schemas import with_provenance
 from equitylake_core.http_policy import SourceCoolingDown
 
 
+def test_st_history_uses_configured_provider_and_partitions_cache(tmp_path):
+    calls = []
+    day = date(2016, 12, 30)
+
+    def respond(request):
+        calls.append(str(request.url))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "fields": ["ts_code", "name", "trade_date"],
+                    "items": [["920001.BJ", "A", "20161230"]],
+                },
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        for url in ("https://first.example/sdk/", "https://first.example/sdk", None):
+            cfg = Config(data_root=tmp_path, source_intervals={"tushare": 0}, tushare_api_url=url)
+            rows, _ = st._cached_bak_basic_rows(
+                client, "test-token", day, config=cfg, sleep=lambda _: None, use_cache=True
+            )
+            assert rows[0]["ts_code"] == "920001.BJ"
+    assert calls == ["https://first.example/sdk", "https://api.tushare.pro"]
+
+
 def test_business_rate_limit_stops_remaining_symbols(tmp_path):
     calls = []
 

@@ -1227,7 +1227,8 @@ def list_datasets(
                 "known_lost": lost.get(name),
             }
         )
-    frame = pl.DataFrame(rows)
+    # The first populated dataset can be beyond Polars' 100-row inference sample.
+    frame = pl.DataFrame(rows, infer_schema_length=None)
     _store_inventory(cfg, frame)
     return frame
 

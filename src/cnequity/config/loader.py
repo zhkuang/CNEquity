@@ -173,6 +173,13 @@ class Config:
     # or provenance. Every Tushare path stays off without it.
     tushare_token: str | None = field(default=None, repr=False)
     tushare_timeout_sec: float = 30.0
+    tushare_session_page_size: int = 200
+    tushare_news_sources: list[str] = field(default_factory=lambda: ["cls"])
+    tushare_major_news_sources: list[str] = field(default_factory=lambda: ["财联社"])
+    tushare_index_codes: list[str] = field(default_factory=list)
+    tushare_symbols: dict[str, list[str]] = field(default_factory=dict)
+    tushare_minute_frequency: str = "5min"
+    tushare_policy_full_text: bool = False
     # [sources.tushare].api_url: any server speaking the Tushare Pro protocol;
     # None means api.tushare.pro. Rows are stamped ``tushare`` either way.
     tushare_api_url: str | None = None
@@ -1076,6 +1083,15 @@ def _texts(value: Iterable[object]) -> list[str]:
     return [str(item) for item in value]
 
 
+def _symbol_groups(value: object) -> dict[str, list[str]]:
+    if not isinstance(value, dict) or any(
+        not isinstance(codes, list) or not all(isinstance(code, str) for code in codes)
+        for codes in value.values()
+    ):
+        raise ConfigError("sources.tushare.symbols must map asset groups to code lists")
+    return {group: list(dict.fromkeys(codes)) for group, codes in value.items()}
+
+
 def _names(value: Iterable[object]) -> tuple[str, ...]:
     return tuple(str(item).strip() for item in value or () if str(item).strip())
 
@@ -1116,6 +1132,13 @@ _OPTIONS: tuple[tuple[str, str, Callable[[Any], Any]], ...] = (
     ("baostock_batch_size", "sources.baostock.batch_size", int),
     ("baostock_batch_rest_seconds", "sources.baostock.batch_rest_seconds", float),
     ("tushare_timeout_sec", "sources.tushare.timeout_sec", float),
+    ("tushare_session_page_size", "sources.tushare.session_page_size", int),
+    ("tushare_news_sources", "sources.tushare.news_sources", _texts),
+    ("tushare_major_news_sources", "sources.tushare.major_news_sources", _texts),
+    ("tushare_index_codes", "sources.tushare.index_codes", _texts),
+    ("tushare_symbols", "sources.tushare.symbols", _symbol_groups),
+    ("tushare_minute_frequency", "sources.tushare.minute_frequency", str),
+    ("tushare_policy_full_text", "sources.tushare.policy_full_text", bool),
     ("tushare_api_url", "sources.tushare.api_url", _base_url),
     ("tushare_daily", "sources.tushare.daily", bool),
     ("ths_official_timeout_sec", "sources.ths_official.timeout_sec", float),

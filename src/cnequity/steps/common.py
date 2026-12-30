@@ -1132,6 +1132,8 @@ def walk_day_backfill(
     calendar_days: bool = False,
     allow_empty_days: bool = False,
     publish_fn: Callable[[pl.DataFrame, str], object] | None = None,
+    date_filter: Callable[[date], bool] | None = None,
+    max_consecutive_failures: int | None = None,
 ) -> dict:
     """Walk trading days for a dataset whose fetch answers one day at a time.
 
@@ -1166,6 +1168,8 @@ def walk_day_backfill(
         )
     else:
         days = list_trading_dates(config, start, bounded_end)
+    if date_filter is not None:
+        days = [day for day in days if date_filter(day)]
     redo = backfill_of(config).redo
     if redo == "all":
         have = set()
@@ -1238,6 +1242,7 @@ def walk_day_backfill(
         frames = []
 
     deferred_days: list[date] = []
+    consecutive_failures = 0
     fetched_rows: list[date] = []
     for i, d in enumerate(todo, 1):
         try:
@@ -1295,7 +1300,13 @@ def walk_day_backfill(
                 deferred_days = todo[i - 1 :]
                 break
             failed_days.append((d, str(exc)))
+            consecutive_failures += 1
+            if max_consecutive_failures and consecutive_failures >= max_consecutive_failures:
+                # A prolonged outage should not exhaust the entire history window.
+                deferred_days = todo[i:]
+                break
             continue
+        consecutive_failures = 0
         if i % flush_days == 0:
             flush()
             logger.info(

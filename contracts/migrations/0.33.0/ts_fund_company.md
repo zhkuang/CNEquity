@@ -1,0 +1,14 @@
+# ts_fund_company
+
+## Change
+
+New optional Tushare table for Fund management companies.
+The primary key is `(as_of_date, name)`.
+
+## Migration
+
+No conversion is needed. Collect observations from the current date onward. Do not use the current snapshot to populate earlier dates.
+
+## Rollback
+
+Version 0.32.0 ignores this table and leaves its partitions on disk.

@@ -62,6 +62,26 @@ def test_bonds_join_their_offering_and_map_types():
     _valid(bonds, "convertible_bonds")
 
 
+def test_coupon_reader_requests_rate_fields_when_default_only_has_code():
+    class Reader:
+        def all_rows(self, api, params, fields, *, page_size):
+            assert api == "cb_rate" and params == {"ts_code": "113052.SH"}
+            record = {
+                "ts_code": "113052.SH",
+                "rate_start_date": "20211227",
+                "rate_end_date": "20221226",
+                "coupon_rate": 0.2,
+                "rate_freq": 1,
+            }
+            names = fields.split(",") if fields else ["ts_code"]
+            return names, [[record[name] for name in names]]
+
+    frame = tables.fetch("convertible_bond_coupons", "113052.SH", config=None, client=Reader())
+    assert frame["start_date"].item() == date(2021, 12, 27)
+    assert frame["coupon_rate"].item() == 0.2
+    _valid(frame, "convertible_bond_coupons")
+
+
 def test_bond_bars_store_bonds_and_yuan():
     names = ["ts_code", "trade_date", "open", "high", "low", "close", "pre_close", "vol", "amount"]
     bars = tables.normalize(

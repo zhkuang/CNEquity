@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 import polars as pl
 
+from cnequity.domain import tushare_etf, tushare_information, tushare_specs
 from cnequity.domain.datasets import DATASETS, PIT_DATASET_NAMES, RESAMPLED_MINUTE_DATASETS
 from cnequity.domain.pit import (
     PIT_STORAGE_COLUMNS,
@@ -1518,6 +1519,9 @@ CELL_DECISIONS_SCHEMA = {
 }
 
 DATASET_SCHEMAS = {
+    **{f"ts_{api}": spec.schema for api, spec in tushare_specs.SPECS.items()},
+    **{f"ts_{api}": schema for api, schema in tushare_etf.SCHEMAS.items()},
+    **{f"ts_{api}": schema for api, schema in tushare_information.SCHEMAS.items()},
     "instruments": INSTRUMENTS_SCHEMA,
     "etf_profiles": ETF_PROFILES_SCHEMA,
     "trading_calendar": TRADING_CALENDAR_SCHEMA,
@@ -1608,6 +1612,9 @@ DATASET_SCHEMAS = {
 }
 
 PRIMARY_KEYS = {
+    **{f"ts_{api}": list(spec.key) for api, spec in tushare_specs.SPECS.items()},
+    **{f"ts_{api}": key for api, key in tushare_etf.PRIMARY_KEYS.items()},
+    **{f"ts_{api}": key for api, key in tushare_information.PRIMARY_KEYS.items()},
     "instruments": ["symbol"],
     "etf_profiles": ["symbol", "as_of_date"],
     "trading_calendar": ["trade_date"],

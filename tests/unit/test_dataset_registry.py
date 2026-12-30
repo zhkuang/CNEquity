@@ -50,6 +50,28 @@ def test_primary_key_columns_exist_in_schema():
             assert col in schema, f"{name}: PK column {col!r} not in schema"
 
 
+def test_tushare_etf_history_is_covered_by_session_without_an_equity_universe():
+    from datetime import date
+
+    from cnequity.quality.planned_coverage import coverage_of
+
+    day = date(2026, 6, 25)
+    for name, start in {
+        "ts_fund_daily": date(2000, 1, 3),
+        "ts_etf_sh_cons": date(2007, 5, 1),
+        "ts_etf_sz_cons": date(2008, 4, 1),
+    }.items():
+        spec = get_dataset(name)
+        assert spec.sources.primary_source == "tushare"
+        assert history_mode(name) == "by_date"
+        assert spec.partition_dir_name(day) == "trade_date=2026-06-25"
+        assert spec.query_date_col == "trade_date"
+        assert spec.session_rows and spec.watermark
+        coverage = coverage_of(spec, day)
+        assert (coverage.grain, coverage.column, coverage.start) == ("session", "trade_date", start)
+        assert coverage.entity is None and not coverage.inputs
+
+
 def test_legacy_tables_match_registry():
     # Guards against editing the derived dicts instead of the specs.
     assert set(PARTITION_COLS) == set(curated_dataset_names())
@@ -76,6 +98,34 @@ def test_legacy_tables_match_registry():
         "share_unlock_schedule",
     }
     assert set(FETCH_SEMANTICS) == {
+        "ts_cb_rating",
+        "ts_fund_basic",
+        "ts_fund_company",
+        "ts_fut_basic",
+        "ts_fx_obasic",
+        "ts_hk_basic",
+        "ts_mkt_idx_bmk",
+        "ts_rt_etf_k",
+        "ts_rt_etf_min",
+        "ts_rt_etf_min_daily",
+        "ts_rt_etf_sz_iopv",
+        "ts_rt_k",
+        "ts_rt_min",
+        "ts_rt_min_daily",
+        "ts_rt_sw_k",
+        "ts_sge_basic",
+        "ts_us_basic",
+        "ts_us_etf_basic",
+        "ts_bse_mapping",
+        "ts_ci_index_member",
+        "ts_etf_basic",
+        "ts_etf_index",
+        "ts_index_basic",
+        "ts_index_classify",
+        "ts_index_member_all",
+        "ts_stock_basic",
+        "ts_stock_company",
+        "ts_ths_index",
         "etf_profiles",
         "trading_status",
         "fund_flow",
@@ -172,6 +222,23 @@ def test_every_dataset_lands_in_exactly_one_tier():
 def test_futures_and_options_are_one_tier_beside_the_equity_spine():
     """Derivatives sit beside the equity universe, so they are one family."""
     family = {
+        "ts_ft_limit",
+        "ts_fut_adjfactor",
+        "ts_fut_basic",
+        "ts_fut_daily",
+        "ts_fut_daily_adj",
+        "ts_fut_inv_weekly",
+        "ts_fut_mapping",
+        "ts_fut_settle",
+        "ts_fut_trade_cal",
+        "ts_fut_trade_param_cfx",
+        "ts_fut_trade_param_dce",
+        "ts_fut_trade_param_gfe",
+        "ts_fut_weekly_detail",
+        "ts_fut_weekly_monthly",
+        "ts_fut_wsr",
+        "ts_sge_basic",
+        "ts_sge_daily",
         "futures_contracts",
         "option_contracts",
         "futures_bars",

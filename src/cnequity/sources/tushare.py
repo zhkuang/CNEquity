@@ -10,10 +10,9 @@ body, the official protocol. The path form ``{api_url}/{api_name}`` answers a
 bare 404 for a valid token; a bad token is refused before that, which is why
 the path form once looked like it worked.
 
-A refusal in a 200 envelope is deterministic and raised at once: a bad token
-or a missing permission never improves on retry, and a quota or rate refusal
-cools the source down instead of hammering it. Only transport errors,
-timeouts, 408 and 5xx are retried.
+Transport failures and temporary service errors, including those inside
+HTTP 200 responses, share a bounded retry budget. Rate refusals activate
+the source cooldown. Data validation and storage are never retried as HTTP.
 """
 
 from __future__ import annotations
@@ -21,6 +20,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
+import random
 import time
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
@@ -34,6 +35,7 @@ from equitylake_core.http_policy import (
     record_business_refusal,
     record_http_response,
     record_request_event,
+    retry_after_seconds,
 )
 from equitylake_core.rate_limit import source_request
 
@@ -43,11 +45,13 @@ __all__ = [
     "TushareClient",
     "TushareNotConfigured",
     "TusharePermissionDenied",
+    "TusharePaginationError",
     "TushareQuotaExhausted",
     "TushareRefused",
     "api_url",
     "cached_permissions",
     "probe_permissions",
+    "request_page",
     "tushare_enabled",
 ]
 
@@ -70,8 +74,16 @@ class TushareNotConfigured(RuntimeError):
     """``[sources.tushare]`` is disabled or has no token."""
 
 
+class TusharePaginationError(RuntimeError):
+    """An ambiguous or truncated page must never settle the requested scope."""
+
+    reason_code = "source_payload_invalid"
+
+
 class TushareRefused(RuntimeError):
     """A deterministic business refusal (bad token, bad parameters)."""
+
+    reason_code = "configuration_error"
 
     def __init__(self, api: str, code: object, message: str):
         super().__init__(f"tushare {api} refused ({code}): {message}")
@@ -119,6 +131,7 @@ class TushareClient:
         *,
         client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        on_page: Callable[[Mapping, httpx.Response, dict], None] | None = None,
     ):
         if not tushare_enabled(config):
             raise TushareNotConfigured(
@@ -132,6 +145,7 @@ class TushareClient:
             timeout=float(getattr(config, "tushare_timeout_sec", 30.0))
         )
         self._sleep = sleep
+        self._on_page = on_page
 
     def __enter__(self) -> TushareClient:
         return self
@@ -143,55 +157,20 @@ class TushareClient:
         if self._own:
             self._client.close()
 
-    def _post(self, api: str, params: Mapping, fields: str) -> dict:
-        config = self.config
-        attempts = max(1, int(getattr(config, "max_retries", 1)))
-        backoff = float(getattr(config, "retry_backoff_seconds", 0.0))
-        payload = {"api_name": api, "token": self._token, "params": dict(params), "fields": fields}
-        last_error: Exception | None = None
-        for attempt in range(attempts):
-            try:
-                with source_request(config, SOURCE):
-                    if attempt:
-                        record_request_event(config, SOURCE, "retry")
-                    response = self._client.post(self.url, json=payload)
-                    record_http_response(config, SOURCE, response)
-                    response.raise_for_status()
-                    body = response.json()
-            except httpx.HTTPStatusError as exc:
-                status = exc.response.status_code if exc.response is not None else None
-                if status == 429:
-                    raise SourceCoolingDown("tushare: HTTP 429 rate-limit response") from exc
-                if status != 408 and not (status is not None and 500 <= status <= 599):
-                    raise
-                last_error = exc
-            except (httpx.RequestError, ValueError) as exc:
-                last_error = exc
-            else:
-                if not isinstance(body, dict):
-                    raise ValueError(f"tushare {api}: response is not a JSON object")
-                code = body.get("code")
-                if code in (0, "0"):
-                    return body
-                message = str(body.get("msg") or body.get("message") or "")
-                if any(marker in message.lower() for marker in _DAILY_QUOTA_MARKERS):
-                    raise TushareQuotaExhausted(api, code, message)
-                if any(marker in message.lower() for marker in _RATE_MARKERS):
-                    record_business_refusal(config, SOURCE, kind="business_rate_limit")
-                    raise SourceCoolingDown(f"tushare {api}: provider rate-limit response")
-                if _is_permission(code, message):
-                    raise TusharePermissionDenied(api, code, message)
-                raise TushareRefused(api, code, message)
-            if attempt + 1 < attempts:
-                self._sleep(max(0.0, backoff) * (attempt + 1))
-        assert last_error is not None
-        raise last_error
-
     def rows(
         self, api: str, params: Mapping | None = None, fields: str = ""
     ) -> tuple[list[str], list[list]]:
-        """One call as the source's field names and raw JSON rows."""
-        return _rows(api, self._post(api, params or {}, fields))
+        """One validated response. Never reissue a request on a capture failure."""
+        payload = {
+            "api_name": api,
+            "token": self._token,
+            "params": dict(params or {}),
+            "fields": fields,
+        }
+        response, body = request_page(self._client, self.url, payload, self.config, self._sleep)
+        if self._on_page is not None:
+            self._on_page({**payload["params"], "fields": fields}, response, body)
+        return body["data"]["fields"], body["data"]["items"]
 
     def all_rows(
         self,
@@ -208,6 +187,9 @@ class TushareClient:
         than returning a silently truncated result, and so do pages whose
         field lists disagree.
         """
+        if page_size < 1 or max_pages < 1:
+            raise ValueError("positive Tushare page size and page count required")
+        seen = set()
         names: list[str] | None = None
         items: list[list] = []
         for page in range(max_pages):
@@ -216,13 +198,18 @@ class TushareClient:
             )
             if names is None:
                 names = page_names
-            elif page_items and page_names != names:
+            elif page_names != names:
                 raise ValueError(f"tushare {api}: fields changed between pages")
+            if page_items:
+                first = tuple(page_items[0])
+                if first in seen:
+                    raise TusharePaginationError(f"tushare {api}: pagination page repeated")
+                seen.add(first)
             items.extend(page_items)
             if len(page_items) < page_size:
                 break
         else:
-            raise RuntimeError(f"tushare {api}: pagination exceeded {max_pages} pages")
+            raise TusharePaginationError(f"tushare {api}: pagination exceeded {max_pages} pages")
         return names or [], items
 
     def query(self, api: str, params: Mapping | None = None, fields: str = "") -> pl.DataFrame:
@@ -242,6 +229,102 @@ class TushareClient:
         return _frame(*self.all_rows(api, params, fields, page_size=page_size, max_pages=max_pages))
 
 
+def _refusal(api: str, code, body: dict, config, token: str) -> TushareRefused:
+    message = str(body.get("msg") or body.get("message") or "").replace(token, "[redacted]")
+    if any(marker in message.lower() for marker in _DAILY_QUOTA_MARKERS):
+        raise TushareQuotaExhausted(api, code, message)
+    if str(code) == "429" or any(marker in message.lower() for marker in _RATE_MARKERS):
+        record_business_refusal(config, SOURCE, kind="business_rate_limit")
+        raise SourceCoolingDown(f"tushare {api}: provider rate-limit response")
+    if _is_permission(code, message):
+        raise TusharePermissionDenied(api, code, message)
+    error = TushareRefused(api, code, message)
+    if str(code) not in {"408", "500", "502", "503", "504"}:
+        raise error
+    error.reason_code = "source_unavailable"
+    return error
+
+
+def request_page(client, url, payload, config, sleep):
+    """Share one retry budget across HTTP and provider errors, including BJ ST."""
+    api = payload.get("api_name", "unknown")
+    token = payload["token"]
+    attempts = max(1, int(getattr(config, "max_retries", 1)))
+    backoff = max(0.0, float(getattr(config, "retry_backoff_seconds", 0)))
+    for attempt in range(attempts):
+        retry_after = 0.0
+        try:
+            with source_request(config, SOURCE):
+                if attempt:
+                    record_request_event(config, SOURCE, "retry")
+                response = client.post(url, json=payload)
+                record_http_response(config, SOURCE, response)
+                response.raise_for_status()
+                body = response.json()
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status == 429:
+                raise SourceCoolingDown("tushare: HTTP 429 rate-limit response") from exc
+            if status != 408 and not 500 <= status < 600:
+                raise
+            retry_after = retry_after_seconds(exc.response.headers.get("Retry-After", ""))
+            last_error = exc
+        except (httpx.RequestError, ValueError) as exc:
+            last_error = exc
+        else:
+            if not isinstance(body, dict) or type(body.get("code")) not in (int, str):
+                raise ValueError(f"tushare {api}: invalid response envelope")
+            code = body["code"]
+            if code in (0, "0"):
+                if token and token.encode() in getattr(response, "content", b""):
+                    raise ValueError(f"tushare {api}: response echoed the credential")
+                _validate_page(api, payload.get("params", {}), body)
+                return response, body
+            last_error = _refusal(api, code, body, config, token)
+            retry_after = (
+                retry_after_seconds(response.headers.get("Retry-After", ""))
+                if hasattr(response, "headers")
+                else 0.0
+            )
+        if attempt + 1 == attempts or retry_after > 60:
+            raise last_error
+        # Jitter prevents simultaneous workers hitting a recovering relay together.
+        delay = min(60.0, backoff * 2 ** min(attempt, 10))
+        sleep(max(retry_after, min(60.0, delay + random.uniform(0, delay / 4))))
+    raise AssertionError("unreachable")
+
+
+def _validate_page(api: str, params: Mapping, body: dict) -> None:
+    if body.get("api_name", api) != api:
+        raise ValueError(f"tushare {api}: response belongs to another endpoint")
+    meta = body.get("meta", {})
+    if not isinstance(meta, dict):
+        raise ValueError(f"tushare {api}: invalid response metadata")
+    official = meta.get("official_page", {})
+    if not isinstance(official, dict) or official.get("api", api) != api:
+        raise ValueError(f"tushare {api}: wrong endpoint metadata")
+    fields, items = _rows(api, body)
+    data = body["data"]
+    for info in (body, meta, data):
+        if info.get("stale", False) is not False or info.get("scope_complete", True) is not True:
+            raise ValueError(f"tushare {api}: stale or incomplete response")
+        if info.get("partial", False) is not False or info.get("truncated", False) is not False:
+            raise ValueError(f"tushare {api}: partial or truncated response")
+        if "has_more" in info and type(info["has_more"]) is not bool:
+            raise ValueError(f"tushare {api}: invalid pagination flag")
+    if not fields:
+        raise ValueError(f"tushare {api}: empty response fields")
+    count = body.get("count", len(items))
+    if type(count) is not int or count != len(items):
+        raise ValueError(f"tushare {api}: response count mismatch")
+    limit = params.get("limit")
+    more = any(info.get("has_more") for info in (body, meta, data))
+    if (limit is not None and len(items) > limit) or (more and len(items) != limit):
+        raise ValueError(f"tushare {api}: inconsistent pagination")
+    if params.get("offset") and meta.get("pagination_applied") is False:
+        raise ValueError(f"tushare {api}: ignored pagination offset")
+
+
 def _rows(api: str, body: dict) -> tuple[list[str], list[list]]:
     data = body.get("data")
     if not isinstance(data, dict):
@@ -249,11 +332,19 @@ def _rows(api: str, body: dict) -> tuple[list[str], list[list]]:
     fields, items = data.get("fields"), data.get("items")
     if not isinstance(fields, list) or not isinstance(items, list):
         raise ValueError(f"tushare {api}: response has invalid fields/items")
-    names = [str(field) for field in fields]
+    if any(not isinstance(k, str) or not k.strip() for k in fields) or len(set(fields)) != len(
+        fields
+    ):
+        raise ValueError(f"tushare {api}: duplicate or invalid fields")
     for item in items:
-        if not isinstance(item, list) or len(item) != len(names):
+        if not isinstance(item, list) or len(item) != len(fields):
             raise ValueError(f"tushare {api}: response contains a malformed row")
-    return names, items
+        if any(
+            isinstance(x, (list, dict)) or (isinstance(x, float) and not math.isfinite(x))
+            for x in item
+        ):
+            raise ValueError(f"tushare {api}: invalid cell")
+    return fields, items
 
 
 def _frame(names: list[str], items: list[list]) -> pl.DataFrame:

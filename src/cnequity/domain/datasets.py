@@ -15,9 +15,9 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
-from cnequity.domain import evidence_rules
+from cnequity.domain import evidence_rules, tushare_etf, tushare_specs
 from cnequity.domain.central_banks import CENTRAL_BANK_RATES_VIEW
 from cnequity.domain.flash_news import FLASH_FROM_NEWS
 from cnequity.domain.holidays_cn import exchange_may_open
@@ -719,7 +719,69 @@ DERIVE_COMMAND_DATASETS = frozenset(
 
 _BAR = ("open", "high", "low", "close", "volume")
 
+
+def _tushare_etf(api: str, tier: Tier, floor: date) -> DatasetSpec:
+    """One complete market session per request scope and storage partition."""
+    return DatasetSpec(
+        f"ts_{api}",
+        tier=tier,
+        support="best_effort",
+        sources=Sources(primary_source="tushare"),
+        partition_col="trade_date",
+        session_rows=True,
+        unit_contract=tushare_etf.UNITS[api],
+        history_floor_date=floor,
+        required=False,
+        empty_severity="info",
+    )
+
+
 _SPECS = [
+    *[
+        DatasetSpec(
+            f"ts_{api}",
+            tier=cast(Tier, table.tier),
+            support="best_effort",
+            sources=Sources(primary_source="tushare"),
+            partition_col=table.date_col,
+            fetch_semantics="snapshot" if table.mode == "snapshot" else "by_date",
+            session_rows=table.mode != "snapshot"
+            and not table.calendar
+            and not table.sparse
+            and not table.periodic
+            and not table.scope,
+            session_scope="calendar" if table.calendar or table.periodic else "session",
+            unit_contract=table.units,
+            required=False,
+            empty_severity="info",
+        )
+        for api, table in tushare_specs.SPECS.items()
+    ],
+    # Issuers, publishers and government agencies can publish on non-trading days.
+    *[
+        DatasetSpec(
+            f"ts_{api}",
+            tier=tier,
+            support="best_effort",
+            sources=Sources(primary_source="tushare"),
+            partition_col="event_date",
+            session_scope="calendar",
+            coverage=Coverage("day", column="event_date", open_day=True),
+            history_floor_date=floor,
+            required=False,
+            empty_severity="info",
+            backfill=Backfill(backfill_chunk_days=7),
+        )
+        for api, tier, floor in (
+            ("news", "L7", None),
+            ("anns_d", "L2", date(2010, 1, 1)),
+            ("idx_anns", "L7", date(2018, 6, 1)),
+            ("npr", "L7", None),
+            ("major_news", "L7", None),
+            ("cctv_news", "L7", date(2017, 1, 1)),
+            ("monetary_policy", "L7", date(2001, 1, 1)),
+        )
+    ],
     # L0 reference
     # Live sources (TDX/EM) only list what trades today; baostock's stock_basic
     # is what recovers delisted codes, so `cne backfill instruments` is the only
@@ -758,6 +820,10 @@ _SPECS = [
         required=False,
         empty_severity="info",
     ),
+    _tushare_etf("fund_daily", "L1", date(2000, 1, 3)),
+    # Tushare documents the first month of each exchange's basket history.
+    _tushare_etf("etf_sh_cons", "L5", date(2007, 5, 1)),
+    _tushare_etf("etf_sz_cons", "L5", date(2008, 4, 1)),
     # Tushare's own order-size money flow (moneyflow, optional token), from
     # 2010. A different measure from fund_flow's EastMoney one, so its own
     # table. Only `cne backfill fund_flow_tushare` fills it.

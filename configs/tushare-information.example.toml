@@ -1,0 +1,33 @@
+# Optional Tushare information feeds in a dedicated lake.
+# Set CNE_CONFIG to your local copy and use TUSHARE_TOKEN in the process only.
+# For a relay, first set api_url to the HTTPS endpoint that issued the token.
+extends = "builtin"
+
+[data]
+root = "./information-lake"
+
+[sources.tushare]
+enabled = true
+# api_url = "https://your-provider.example/tushare/sdk"
+news_sources = ["10jqka"]
+# If enabled, request url and content_html too. Permission and availability vary.
+policy_full_text = false
+session_page_size = 200
+min_interval_seconds = 1.0
+timeout_sec = 20.0
+
+[datasets]
+best_effort = ["ts_news", "ts_anns_d", "ts_idx_anns", "ts_npr"]
+
+[raw_archive]
+enabled = true
+datasets = ["ts_news", "ts_anns_d", "ts_idx_anns", "ts_npr"]
+
+[job.events.groups.tushare_information]
+steps = ["ts_news", "ts_anns_d", "ts_idx_anns", "ts_npr", "compact"]
+parallel = false
+
+# cne config validate
+# cne run events --group tushare_information --trade-date YYYY-MM-DD
+# Select a calendar day. For a pilot keep only the chosen steps plus compact.
+# If the news publisher set changes, explicitly refresh previously covered days.

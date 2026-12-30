@@ -26,7 +26,7 @@ from cnequity.meta_layout import LAKE_DIR
 from cnequity.query.market import market_adjustment, market_read_scope
 from cnequity.storage.locator import layer_name, logical_root
 from cnequity.storage.revisions import is_lake_meta
-from equitylake_core.catalog import DATA_DIR
+from equitylake_core.catalog import DATA_DIR, quote_identifier
 from equitylake_core.files import replace_with_retry
 from equitylake_core.partitions import uses_hive
 
@@ -50,7 +50,8 @@ def _duckdb_type(dtype: pl.DataType) -> str:
 def _empty_view_sql(name: str) -> str:
     schema = DATASET_SCHEMAS[name]
     cols = ",\n            ".join(
-        f"CAST(NULL AS {_duckdb_type(dtype)}) AS {col}" for col, dtype in schema.items()
+        f"CAST(NULL AS {_duckdb_type(dtype)}) AS {quote_identifier(col)}"
+        for col, dtype in schema.items()
     )
     return f"""
         CREATE OR REPLACE VIEW {name} AS
@@ -210,7 +211,9 @@ def _view_select_sql(
         schema = DATASET_SCHEMAS.get(name, {})
         absent = [c for c in sorted(OPTIONAL_COLUMNS) if c in schema and c not in columns]
         if absent:
-            extra = ", ".join(f"CAST(NULL AS {_duckdb_type(schema[c])}) AS {c}" for c in absent)
+            extra = ", ".join(
+                f"CAST(NULL AS {_duckdb_type(schema[c])}) AS {quote_identifier(c)}" for c in absent
+            )
             source = f"(SELECT *, {extra} FROM {source})"
     # A few pre-schema-migration fragments in the wild (and lightweight
     # bootstrap fixtures) do not carry provenance. If no provenance field is
@@ -229,7 +232,7 @@ def _view_select_sql(
         )
     ):
         return f"SELECT * FROM {source}"
-    partition_by = ", ".join(primary_key)
+    partition_by = ", ".join(quote_identifier(key) for key in primary_key)
     order_by = _canonical_order_sql(name, columns or set())
     carried = carried_evidence(name)
     carry_keys = primary_key + list(carried.terms) if carried is not None else []

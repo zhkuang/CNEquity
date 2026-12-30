@@ -1,0 +1,52 @@
+# Explicit opt-in. For relay credentials set the matching HTTPS api_url in a
+# private copy before injecting TUSHARE_TOKEN. Use a dedicated data root.
+extends = "builtin"
+
+[data]
+root = "./tushare-batch-lake"
+
+[sources.tushare]
+enabled = true
+daily = true
+# api_url = "https://your-provider.example/tushare/sdk"
+timeout_sec = 30.0
+min_interval_seconds = 1.0
+session_page_size = 1000
+# Index scope, including historical index minutes and weekly/monthly bars.
+index_codes = ["000300.SH"]
+major_news_sources = ["财联社"]
+minute_frequency = "5min"  # 1min, 5min, 15min, 30min or 60min
+
+# Supply the groups needed by the selected datasets. Nothing here schedules
+# a task. Choose instrument codes appropriate to each market and endpoint.
+# [sources.tushare.symbols]
+# stock = ["000001.SZ"]
+# etf = ["159996.SZ"]
+# sw = ["801110.SI"]
+# hk = ["00700.HK"]
+# us = ["AAPL"]
+# us_etf = ["SPY"]
+# bond = ["113052.SH"]
+# fx = ["USDCNH.FXCM"]
+
+# This example runs Tushare alone. These two settings are shared by all
+# sources in this config. The first request counts as an attempt.
+[orchestrator]
+max_retries = 3
+retry_backoff_seconds = 5
+
+[datasets]
+best_effort = ["ts_fund_adj", "ts_sw_daily", "ts_index_daily", "ts_trade_cal", "ts_cctv_news"]
+
+[raw_archive]
+enabled = true
+datasets = ["ts_fund_adj", "ts_sw_daily", "ts_index_daily", "ts_trade_cal", "ts_cctv_news"]
+
+[job.daily.groups.tushare]
+steps = ["ts_fund_adj", "ts_sw_daily", "ts_index_daily", "ts_trade_cal", "ts_cctv_news", "compact"]
+parallel = false
+
+# Run one day with cne run daily --group tushare --trade-date 2024-07-25
+# Backfill one table with cne backfill ts_fund_adj --start 2024-07-25 --end 2024-07-25
+# Use separate calendar-day jobs for events over weekends and holidays.
+# A snapshot records the Shanghai observation date and cannot be backdated.

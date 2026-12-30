@@ -36,22 +36,18 @@ from cnequity.query.parquet_scan import (
     has_dataset,
     scan_dataset,
 )
+from cnequity.sources.tushare import api_url, request_page
 from equitylake_core.files import write_json_atomic
 from equitylake_core.http_policy import (
     SourceCoolingDown,
-    record_business_refusal,
     record_cache_reuse,
-    record_http_response,
-    record_request_event,
 )
 from equitylake_core.lock import LockLevel, exclusive_lock
-from equitylake_core.rate_limit import source_request
 
 __all__ = ["TUSHARE_ST_DIRECT_FLOOR", "TUSHARE_ST_HISTORY_FLOOR", "fetch_st_history"]
 
 logger = logging.getLogger(__name__)
 
-TUSHARE_API_URL = "https://api.tushare.pro"
 TUSHARE_ST_HISTORY_FLOOR = date(2016, 1, 1)
 TUSHARE_ST_DIRECT_FLOOR = date(2017, 1, 1)
 _PAGE_SIZE = 1000
@@ -77,51 +73,9 @@ def _post_json(
     config: Config | None,
     sleep: Callable[[float], None],
 ) -> object:
-    """POST once, retrying only transient transport/provider failures.
-
-    Tushare errors in a successful HTTP response (for example insufficient
-    points or an invalid token) are deliberately left to the endpoint parser;
-    retrying those only delays a deterministic failure.  A timeout, malformed
-    JSON response, HTTP 408, or HTTP 5xx is different: retrying the same
-    request can recover without forcing the caller to replay the whole symbol
-    batch.  Exhaustion still raises so the caller records the symbol/day as
-    unresolved rather than manufacturing a normal row. A rate-limit refusal
-    stops the source, including when it appears in a 200 business envelope.
-    """
-    attempts = max(1, int(config.max_retries)) if config is not None else 1
-    backoff = float(config.retry_backoff_seconds) if config is not None else 0.0
-    last_error: Exception | None = None
-    for attempt in range(attempts):
-        try:
-            with source_request(config, "tushare"):
-                if attempt:
-                    record_request_event(config, "tushare", "retry")
-                response = client.post(TUSHARE_API_URL, json=payload)
-                record_http_response(config, "tushare", response)
-                response.raise_for_status()
-                body = response.json()
-                if isinstance(body, dict) and body.get("code") not in (0, "0"):
-                    message = str(body.get("msg") or body.get("message") or "").lower()
-                    if any(
-                        marker in message
-                        for marker in ("频繁", "限流", "每分钟", "rate limit", "too many requests")
-                    ):
-                        record_business_refusal(config, "tushare", kind="business_rate_limit")
-                        raise SourceCoolingDown("tushare: provider rate-limit response")
-                return body
-        except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code if exc.response is not None else None
-            if status == 429:
-                raise SourceCoolingDown("tushare: HTTP 429 rate-limit response") from exc
-            if status != 408 and not (status is not None and 500 <= status <= 599):
-                raise
-            last_error = exc
-        except (httpx.RequestError, ValueError) as exc:
-            last_error = exc
-        if attempt + 1 < attempts:
-            sleep(max(0.0, backoff) * (attempt + 1))
-    assert last_error is not None
-    raise last_error
+    """Use the shared retry, cooldown and page validation before inferring status."""
+    _, body = request_page(client, api_url(config), payload, config, sleep)
+    return body
 
 
 def _source_codes(symbol: str) -> tuple[str, ...]:
@@ -216,6 +170,8 @@ def _request_rows(
         items = data.get("items")
         if not isinstance(fields, list) or not isinstance(items, list):
             raise RuntimeError("Tushare stock_st response has invalid fields/items")
+        if not {"ts_code", "trade_date", "type"}.issubset(fields):
+            raise RuntimeError("stock_st missing required identity fields")
         page_rows: list[dict] = []
         for item in items:
             if not isinstance(item, list) or len(item) != len(fields):
@@ -306,11 +262,11 @@ def _cached_bak_basic_rows(
     sleep: Callable[[float], None],
     use_cache: bool,
 ) -> tuple[list[dict], datetime]:
-    """Reuse only a complete positive day, partitioned by credential identity."""
+    """Reuse only a complete positive day for the same provider and credential."""
     if config is None or not use_cache:
         rows = _request_bak_basic_rows(client, token, trade_date, config=config, sleep=sleep)
         return rows, datetime.now(timezone.utc)
-    token_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    token_key = hashlib.sha256(f"{api_url(config)}\0{token}".encode()).hexdigest()
     path = (
         config.meta_root
         / "source_cache"
@@ -513,8 +469,10 @@ def fetch_st_history(
                                 raise RuntimeError(
                                     f"Tushare stock_st returned an invalid trade_date for {symbol}"
                                 )
-                            if not (start <= trade_date <= end):
-                                continue
+                            if not (max(start, TUSHARE_ST_DIRECT_FLOOR) <= trade_date <= end):
+                                raise RuntimeError(
+                                    "Tushare stock_st returned a date outside the request"
+                                )
                             kind = str(item.get("type") or "").strip().upper()
                             if kind not in {"ST", "*ST"}:
                                 raise RuntimeError(f"unknown Tushare ST type {kind!r} for {symbol}")
