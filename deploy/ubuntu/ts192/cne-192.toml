@@ -1,0 +1,211 @@
+# CNEquity feat/tushare-etf 169fcd1d. For a NEW or starter-only Ubuntu deployment.
+# All 192 registered. Scheduled: 102 daily + 40 calendar. Configure code lists before adding scoped steps.
+extends = "builtin"
+
+[data]
+root = "/lake"
+
+[sources.tushare]
+enabled = true
+daily = true
+api_url = "https://tl.kaixin8.top/tushare/sdk"
+token_file = "/home/cne/.config/cnequity/keys/tushare"
+timeout_sec = 30.0
+min_interval_seconds = 1.0
+session_page_size = 1000
+news_sources = ["cls"]
+major_news_sources = ["财联社"]
+minute_frequency = "5min"
+
+# Provide real instrument lists for the markets to be collected.
+# The example codes are NOT an all-market universe.
+[sources.tushare.symbols]
+# stock = ["000001.SZ"]
+# index = ["000300.SH"]
+# etf = ["159996.SZ"]
+# sw = ["801110.SI"]
+# bond = ["113052.SH"]
+# hk = ["00700.HK"]
+# us = ["AAPL"]
+# us_etf = ["SPY"]
+# fx = ["USDCNH.FXCM"]
+
+[orchestrator]
+workers = 1
+max_retries = 3
+retry_backoff_seconds = 5
+
+[datasets]
+best_effort = [
+  "ts_adj_factor", "ts_anns_d", "ts_bak_basic", "ts_bak_daily", "ts_balancesheet",
+  "ts_balancesheet_vip", "ts_bc_bestotcqt", "ts_bc_otcqt", "ts_block_trade", "ts_bond_blk",
+  "ts_bond_blk_detail", "ts_broker_recommend", "ts_bse_mapping", "ts_cashflow", "ts_cashflow_vip",
+  "ts_cb_factor_pro", "ts_cb_rating", "ts_cctv_news", "ts_ci_daily", "ts_ci_index_member",
+  "ts_ci_index_weight_d", "ts_cn_cpi", "ts_cn_gdp", "ts_cn_m", "ts_cn_pmi",
+  "ts_cn_ppi", "ts_cn_schedule", "ts_csrc_fund_new", "ts_cyq_chips", "ts_daily",
+  "ts_daily_basic", "ts_daily_info", "ts_dc_daily", "ts_dc_index", "ts_dc_member",
+  "ts_dividend", "ts_eco_cal", "ts_etf_auction", "ts_etf_basic", "ts_etf_bs_sh_detail",
+  "ts_etf_bs_sz_detail", "ts_etf_index", "ts_etf_limit", "ts_etf_mins", "ts_etf_sh_cons",
+  "ts_etf_share_size", "ts_etf_sz_cons", "ts_express", "ts_express_vip", "ts_fina_indicator",
+  "ts_fina_mainbz", "ts_fintech_award", "ts_forecast_vip", "ts_ft_limit", "ts_fund_adj",
+  "ts_fund_basic", "ts_fund_company", "ts_fund_daily", "ts_fund_div", "ts_fund_manager",
+  "ts_fund_nav", "ts_fund_portfolio", "ts_fund_share", "ts_fut_adjfactor", "ts_fut_basic",
+  "ts_fut_daily", "ts_fut_daily_adj", "ts_fut_inv_weekly", "ts_fut_mapping", "ts_fut_settle",
+  "ts_fut_trade_cal", "ts_fut_trade_param_cfx", "ts_fut_trade_param_dce", "ts_fut_trade_param_gfe", "ts_fut_weekly_detail",
+  "ts_fut_weekly_monthly", "ts_fut_wsr", "ts_fx_daily", "ts_fx_midrate", "ts_fx_obasic",
+  "ts_fx_reserves", "ts_gold_reserves", "ts_hibor", "ts_hk_basic", "ts_hk_cashflow",
+  "ts_hk_daily", "ts_hk_fina_indicator", "ts_hk_tradecal", "ts_idx_anns", "ts_idx_factor_pro",
+  "ts_idx_mins", "ts_income", "ts_income_vip", "ts_index_basic", "ts_index_classify",
+  "ts_index_daily", "ts_index_dailybasic", "ts_index_global", "ts_index_member_all", "ts_index_monthly",
+  "ts_index_weekly", "ts_index_weight", "ts_kpl_concept_cons", "ts_major_news", "ts_margin",
+  "ts_margin_detail", "ts_margin_secs", "ts_mkt_idx_bmk", "ts_monetary_policy", "ts_moneyflow_cnt_ths",
+  "ts_moneyflow_hsgt", "ts_moneyflow_ind_ths", "ts_moneyflow_mkt_dc", "ts_monthly", "ts_new_share",
+  "ts_news", "ts_npr", "ts_repo_daily", "ts_rt_etf_k", "ts_rt_etf_min",
+  "ts_rt_etf_min_daily", "ts_rt_etf_sz_iopv", "ts_rt_k", "ts_rt_min", "ts_rt_min_daily",
+  "ts_rt_sw_k", "ts_sdr_reserves", "ts_sf_month", "ts_sge_basic", "ts_sge_daily",
+  "ts_share_float", "ts_shibor", "ts_shibor_lpr", "ts_shibor_quote", "ts_slb_len",
+  "ts_slb_len_mm", "ts_slb_sec", "ts_slb_sec_detail", "ts_st", "ts_stk_account",
+  "ts_stk_ah_comparison", "ts_stk_auction", "ts_stk_auction_c", "ts_stk_auction_o", "ts_stk_factor",
+  "ts_stk_factor_pro", "ts_stk_holdernumber", "ts_stk_mins", "ts_stk_nineturn", "ts_stk_seasoned",
+  "ts_stk_trend_kofia", "ts_stk_week_month_adj", "ts_stk_weekly_monthly", "ts_stock_basic", "ts_stock_company",
+  "ts_stock_hsgt", "ts_stock_st", "ts_suspend_d", "ts_sw_daily", "ts_sw_mins",
+  "ts_tdx_daily", "ts_tdx_index", "ts_tdx_member", "ts_ths_daily", "ts_ths_index",
+  "ts_top10_cb_holders", "ts_top10_floatholders", "ts_top10_holders", "ts_top_inst", "ts_top_list",
+  "ts_trade_cal", "ts_us_basic", "ts_us_bp", "ts_us_daily", "ts_us_daily_adj",
+  "ts_us_etf_basic", "ts_us_hs", "ts_us_income", "ts_us_job_offers", "ts_us_pce",
+  "ts_us_pmi", "ts_us_ppi", "ts_us_tbr", "ts_us_tltr", "ts_us_tradecal",
+  "ts_us_trltr", "ts_us_trycr", "ts_us_tycr", "ts_us_unemployment", "ts_vix_index",
+  "ts_weekly", "ts_wz_index",
+]
+
+[raw_archive]
+enabled = true
+datasets = [
+  "ts_adj_factor", "ts_anns_d", "ts_bak_basic", "ts_bak_daily", "ts_balancesheet",
+  "ts_balancesheet_vip", "ts_bc_bestotcqt", "ts_bc_otcqt", "ts_block_trade", "ts_bond_blk",
+  "ts_bond_blk_detail", "ts_broker_recommend", "ts_bse_mapping", "ts_cashflow", "ts_cashflow_vip",
+  "ts_cb_factor_pro", "ts_cb_rating", "ts_cctv_news", "ts_ci_daily", "ts_ci_index_member",
+  "ts_ci_index_weight_d", "ts_cn_cpi", "ts_cn_gdp", "ts_cn_m", "ts_cn_pmi",
+  "ts_cn_ppi", "ts_cn_schedule", "ts_csrc_fund_new", "ts_cyq_chips", "ts_daily",
+  "ts_daily_basic", "ts_daily_info", "ts_dc_daily", "ts_dc_index", "ts_dc_member",
+  "ts_dividend", "ts_eco_cal", "ts_etf_auction", "ts_etf_basic", "ts_etf_bs_sh_detail",
+  "ts_etf_bs_sz_detail", "ts_etf_index", "ts_etf_limit", "ts_etf_mins", "ts_etf_sh_cons",
+  "ts_etf_share_size", "ts_etf_sz_cons", "ts_express", "ts_express_vip", "ts_fina_indicator",
+  "ts_fina_mainbz", "ts_fintech_award", "ts_forecast_vip", "ts_ft_limit", "ts_fund_adj",
+  "ts_fund_basic", "ts_fund_company", "ts_fund_daily", "ts_fund_div", "ts_fund_manager",
+  "ts_fund_nav", "ts_fund_portfolio", "ts_fund_share", "ts_fut_adjfactor", "ts_fut_basic",
+  "ts_fut_daily", "ts_fut_daily_adj", "ts_fut_inv_weekly", "ts_fut_mapping", "ts_fut_settle",
+  "ts_fut_trade_cal", "ts_fut_trade_param_cfx", "ts_fut_trade_param_dce", "ts_fut_trade_param_gfe", "ts_fut_weekly_detail",
+  "ts_fut_weekly_monthly", "ts_fut_wsr", "ts_fx_daily", "ts_fx_midrate", "ts_fx_obasic",
+  "ts_fx_reserves", "ts_gold_reserves", "ts_hibor", "ts_hk_basic", "ts_hk_cashflow",
+  "ts_hk_daily", "ts_hk_fina_indicator", "ts_hk_tradecal", "ts_idx_anns", "ts_idx_factor_pro",
+  "ts_idx_mins", "ts_income", "ts_income_vip", "ts_index_basic", "ts_index_classify",
+  "ts_index_daily", "ts_index_dailybasic", "ts_index_global", "ts_index_member_all", "ts_index_monthly",
+  "ts_index_weekly", "ts_index_weight", "ts_kpl_concept_cons", "ts_major_news", "ts_margin",
+  "ts_margin_detail", "ts_margin_secs", "ts_mkt_idx_bmk", "ts_monetary_policy", "ts_moneyflow_cnt_ths",
+  "ts_moneyflow_hsgt", "ts_moneyflow_ind_ths", "ts_moneyflow_mkt_dc", "ts_monthly", "ts_new_share",
+  "ts_news", "ts_npr", "ts_repo_daily", "ts_rt_etf_k", "ts_rt_etf_min",
+  "ts_rt_etf_min_daily", "ts_rt_etf_sz_iopv", "ts_rt_k", "ts_rt_min", "ts_rt_min_daily",
+  "ts_rt_sw_k", "ts_sdr_reserves", "ts_sf_month", "ts_sge_basic", "ts_sge_daily",
+  "ts_share_float", "ts_shibor", "ts_shibor_lpr", "ts_shibor_quote", "ts_slb_len",
+  "ts_slb_len_mm", "ts_slb_sec", "ts_slb_sec_detail", "ts_st", "ts_stk_account",
+  "ts_stk_ah_comparison", "ts_stk_auction", "ts_stk_auction_c", "ts_stk_auction_o", "ts_stk_factor",
+  "ts_stk_factor_pro", "ts_stk_holdernumber", "ts_stk_mins", "ts_stk_nineturn", "ts_stk_seasoned",
+  "ts_stk_trend_kofia", "ts_stk_week_month_adj", "ts_stk_weekly_monthly", "ts_stock_basic", "ts_stock_company",
+  "ts_stock_hsgt", "ts_stock_st", "ts_suspend_d", "ts_sw_daily", "ts_sw_mins",
+  "ts_tdx_daily", "ts_tdx_index", "ts_tdx_member", "ts_ths_daily", "ts_ths_index",
+  "ts_top10_cb_holders", "ts_top10_floatholders", "ts_top10_holders", "ts_top_inst", "ts_top_list",
+  "ts_trade_cal", "ts_us_basic", "ts_us_bp", "ts_us_daily", "ts_us_daily_adj",
+  "ts_us_etf_basic", "ts_us_hs", "ts_us_income", "ts_us_job_offers", "ts_us_pce",
+  "ts_us_pmi", "ts_us_ppi", "ts_us_tbr", "ts_us_tltr", "ts_us_tradecal",
+  "ts_us_trltr", "ts_us_trycr", "ts_us_tycr", "ts_us_unemployment", "ts_vix_index",
+  "ts_weekly", "ts_wz_index",
+]
+
+[job.daily]
+run_at = "20:30"
+[job.stale]
+run_at = "22:30"
+
+# Pin the selection so enabling daily does not add other Tushare steps.
+[job.daily.groups.tushare]
+parallel = false
+steps = [
+  "ts_adj_factor", "ts_bak_basic", "ts_balancesheet_vip", "ts_bc_otcqt", "ts_block_trade",
+  "ts_bond_blk", "ts_bond_blk_detail", "ts_broker_recommend", "ts_bse_mapping", "ts_cashflow_vip",
+  "ts_cb_factor_pro", "ts_ci_daily", "ts_ci_index_member", "ts_ci_index_weight_d", "ts_cn_cpi",
+  "ts_cn_gdp", "ts_cn_m", "ts_cn_pmi", "ts_cn_ppi", "ts_cn_schedule",
+  "ts_daily", "ts_daily_basic", "ts_daily_info", "ts_dc_daily", "ts_dc_index",
+  "ts_dc_member", "ts_etf_basic", "ts_etf_bs_sh_detail", "ts_etf_bs_sz_detail", "ts_etf_index",
+  "ts_etf_limit", "ts_etf_sh_cons", "ts_etf_share_size", "ts_etf_sz_cons", "ts_express_vip",
+  "ts_fintech_award", "ts_forecast_vip", "ts_ft_limit", "ts_fund_adj", "ts_fund_basic",
+  "ts_fund_company", "ts_fund_daily", "ts_fund_nav", "ts_fund_share", "ts_fut_adjfactor",
+  "ts_fut_basic", "ts_fut_daily", "ts_fut_daily_adj", "ts_fut_inv_weekly", "ts_fut_mapping",
+  "ts_fut_settle", "ts_fut_trade_param_cfx", "ts_fut_trade_param_dce", "ts_fut_trade_param_gfe", "ts_fut_weekly_detail",
+  "ts_fut_weekly_monthly", "ts_fut_wsr", "ts_fx_obasic", "ts_fx_reserves", "ts_gold_reserves",
+  "ts_hk_basic", "ts_income_vip", "ts_index_basic", "ts_index_classify", "ts_index_dailybasic",
+  "ts_index_member_all", "ts_kpl_concept_cons", "ts_margin", "ts_margin_detail", "ts_margin_secs",
+  "ts_mkt_idx_bmk", "ts_moneyflow_cnt_ths", "ts_moneyflow_hsgt", "ts_moneyflow_ind_ths", "ts_moneyflow_mkt_dc",
+  "ts_new_share", "ts_repo_daily", "ts_sdr_reserves", "ts_sf_month", "ts_sge_basic",
+  "ts_sge_daily", "ts_slb_len", "ts_slb_len_mm", "ts_slb_sec", "ts_slb_sec_detail",
+  "ts_st", "ts_stk_account", "ts_stk_ah_comparison", "ts_stock_basic", "ts_stock_company",
+  "ts_stock_hsgt", "ts_stock_st", "ts_suspend_d", "ts_sw_daily", "ts_tdx_daily",
+  "ts_tdx_index", "ts_tdx_member", "ts_ths_daily", "ts_ths_index", "ts_top_inst",
+  "ts_top_list", "ts_us_basic", "compact",
+]
+
+[job.daily.groups.core]
+enabled = false
+
+[job.daily.groups.capital]
+enabled = false
+
+[job.daily.groups.signals]
+enabled = false
+
+[job.daily.groups.fundamentals]
+enabled = false
+
+[job.daily.groups.macro_risk]
+enabled = false
+
+[job.daily.groups.research]
+enabled = false
+
+[job.daily.groups.derivatives]
+enabled = false
+
+[job.daily.groups.intraday]
+enabled = false
+
+[job.daily.groups.ticks]
+enabled = false
+
+[job.daily.groups.realtime]
+enabled = false
+
+[job.daily.groups.actions_sweep]
+enabled = false
+
+[job.events.groups.disclosures]
+enabled = false
+
+[job.events.groups.regulatory]
+enabled = false
+
+[job.events.groups.news_wire]
+enabled = false
+
+[job.events.groups.ts_calendar]
+parallel = false
+steps = [
+  "ts_anns_d", "ts_cctv_news", "ts_csrc_fund_new", "ts_dividend", "ts_eco_cal",
+  "ts_fund_div", "ts_fund_manager", "ts_fund_portfolio", "ts_fut_trade_cal", "ts_fx_midrate",
+  "ts_hibor", "ts_hk_tradecal", "ts_idx_anns", "ts_index_global", "ts_major_news",
+  "ts_monetary_policy", "ts_news", "ts_npr", "ts_shibor", "ts_shibor_lpr",
+  "ts_shibor_quote", "ts_stk_holdernumber", "ts_stk_seasoned", "ts_stk_trend_kofia", "ts_trade_cal",
+  "ts_us_bp", "ts_us_hs", "ts_us_job_offers", "ts_us_pce", "ts_us_pmi",
+  "ts_us_ppi", "ts_us_tbr", "ts_us_tltr", "ts_us_tradecal", "ts_us_trltr",
+  "ts_us_trycr", "ts_us_tycr", "ts_us_unemployment", "ts_vix_index", "ts_wz_index",
+  "compact",
+]
